@@ -169,12 +169,17 @@ export class RoomBiome extends BaseTrackBiome {
 
   private addCrayonObstacle(proto: THREE.Group, x: number, z: number, yaw: number, colorHex: string): void {
     const mesh = cloneCrayonWithColor(proto, colorHex);
-    mesh.position.set(x, 0, z);
-    mesh.rotation.y = yaw;
     this.group.add(mesh);
-    this.staticBindings.push(
-      this.physics.addStaticBox({ x: 2.2, y: 0.36, z: 0.30 }, { x, y: 0.36, z }, new THREE.Euler(0, yaw, 0), 0.05, 0.26),
-    );
+    this.dynamicSpawns.push({
+      mesh,
+      kind: 'box',
+      halfExtents: { x: 2.0, y: 0.34, z: 0.28 },
+      position: { x, y: 0.36, z },
+      mass: 2.0,
+      friction: 0.12,
+      restitution: 0.32,
+      yaw,
+    });
   }
 
   private addDynamicDie(proto: THREE.Group, x: number, z: number, halfSize: number, mass: number): void {

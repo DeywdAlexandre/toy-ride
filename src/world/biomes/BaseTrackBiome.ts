@@ -3,6 +3,7 @@ import type { PhysicsBodyBinding, PhysicsWorld } from '../../physics/PhysicsWorl
 import type { TrackCollectibles } from '../../entities/TrackCollectibles';
 import { createToyBlockTexture } from '../../graphics/ProceduralTextures';
 import type { BiomeSpec } from '../BiomeCatalog';
+import { addBuntingArches, addCenterLaneRibbon, addRampApproachStrip } from './TrackPolishBuilder';
 
 export interface DynamicSpawn {
   mesh: THREE.Object3D;
@@ -176,6 +177,8 @@ export abstract class BaseTrackBiome {
       strip.receiveShadow = true;
       this.group.add(strip);
     }
+    addCenterLaneRibbon(this.group, this.spec.finishZ);
+    addBuntingArches(this.group, this.spec.finishZ);
   }
 
   protected buildFinishArch(): void {
@@ -245,6 +248,9 @@ export abstract class BaseTrackBiome {
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     this.group.add(mesh);
+    if (angleX < 0 && customBaseY === 0) {
+      addRampApproachStrip(this.group, x, z, halfW, halfL, this.spec.accentHex);
+    }
     this.staticBindings.push(
       this.physics.addStaticBox({ x: halfW, y: halfH, z: halfL }, { x, y, z }, rot, 0.08, 0.02),
     );
@@ -418,6 +424,8 @@ export abstract class BaseTrackBiome {
     this.dynamicBindings.length = 0;
 
     for (const s of this.dynamicSpawns) {
+      s.mesh.position.set(s.position.x, s.position.y, s.position.z);
+      s.mesh.rotation.set(0, s.yaw ?? 0, 0);
       if (s.kind === 'sphere') {
         this.dynamicBindings.push(
           this.physics.addDynamicSphere(s.radius ?? 0.7, s.position, s.mass, s.friction, s.restitution, s.mesh),

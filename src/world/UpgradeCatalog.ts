@@ -31,14 +31,14 @@ export const UPGRADE_CATALOG: UpgradeDefinition[] = [
     name: 'Estilingue',
     shortDesc: '+Força no disparo',
     maxLevel: 5,
-    costs: [0, 30, 75, 140, 240],
+    costs: [0, 80, 190, 380, 680],
   },
   {
     key: 'wheels',
     name: 'Rodas',
     shortDesc: 'Tração e velocidade',
     maxLevel: 4,
-    costs: [0, 40, 95, 180],
+    costs: [0, 110, 260, 520],
     tierLabels: ['Clássica', 'Street', 'Baja', 'Monster'],
     visualHint: (nextLevel) => {
       const labels = ['Clássica', 'Street', 'Baja', 'Monster'];
@@ -50,7 +50,7 @@ export const UPGRADE_CATALOG: UpgradeDefinition[] = [
     name: 'Motor RC',
     shortDesc: '+Bateria e cruzeiro',
     maxLevel: 4,
-    costs: [0, 45, 110, 200],
+    costs: [0, 120, 290, 560],
     visualHint: (nextLevel) => (nextLevel === 2 ? 'Equipa Motor Baja 3D' : null),
   },
   {
@@ -58,7 +58,7 @@ export const UPGRADE_CATALOG: UpgradeDefinition[] = [
     name: 'Turbo Nitro',
     shortDesc: '+Tanque e impulso',
     maxLevel: 4,
-    costs: [0, 50, 120, 210],
+    costs: [0, 130, 310, 600],
     visualHint: (nextLevel) => (nextLevel === 2 ? 'Equipa Tanque Duplo 3D' : null),
   },
   {
@@ -66,7 +66,7 @@ export const UPGRADE_CATALOG: UpgradeDefinition[] = [
     name: 'Aero & Asa',
     shortDesc: 'Impacto e planagem',
     maxLevel: 4,
-    costs: [0, 40, 100, 190],
+    costs: [0, 100, 250, 490],
     visualHint: (nextLevel) => {
       if (nextLevel === 2) return 'Equipa Para-choque 3D';
       if (nextLevel === 3) return 'Equipa Aerofólio 3D';
@@ -78,7 +78,7 @@ export const UPGRADE_CATALOG: UpgradeDefinition[] = [
     name: 'Ímã Dourado',
     shortDesc: '+Alcance e bônus',
     maxLevel: 4,
-    costs: [0, 35, 85, 160],
+    costs: [0, 95, 230, 460],
   },
 ];
 
@@ -131,12 +131,12 @@ export function calculateRunRewards(
   rawTrackCoins: number,
   crossedFinish: boolean,
   magnetLevel: number,
-  finishBonusAmount = 60,
+  finishBonusAmount = 50,
 ): RunRewardBreakdown {
   const level = Math.max(1, Math.floor(magnetLevel));
   const multiplier = 1 + (level - 1) * 0.25;
-  const trackCoins = Math.round(Math.max(0, rawTrackCoins) * multiplier);
-  const distanceBonus = Math.floor(Math.max(0, distanceM) / 5);
+  const trackCoins = Math.round(Math.max(0, rawTrackCoins) * 2 * multiplier);
+  const distanceBonus = Math.floor(Math.max(0, distanceM) / 9);
   const finishBonus = crossedFinish ? finishBonusAmount : 0;
   return {
     trackCoins,

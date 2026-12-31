@@ -5,6 +5,9 @@ export type RaceOverlayMode = 'aiming' | 'racing' | 'summary';
 
 export interface RaceHudCallbacks {
   onOpenGarage: () => void;
+  onOpenStages: () => void;
+  onCycleBiome: (dir: -1 | 1) => void;
+  onNextStage: () => void;
   onRelaunch: () => void;
   onQuickLaunch: () => void;
   onToggleMute: () => void;
@@ -19,6 +22,11 @@ export class RaceHudOverlay {
   private readonly speedEl: HTMLElement;
   private readonly coinsEl: HTMLElement;
   private readonly bestEl: HTMLElement;
+  private readonly progressWrap: HTMLElement;
+  private readonly progressFill: HTMLElement;
+  private readonly progressCar: HTMLElement;
+  private readonly progressBest: HTMLElement;
+  private readonly progressEnd: HTMLElement;
   private readonly bannerEl: HTMLElement;
   private readonly aimDock: HTMLElement;
   private readonly tensionFill: HTMLElement;
@@ -38,6 +46,7 @@ export class RaceHudOverlay {
   private readonly sumSpeed: HTMLElement;
   private readonly sumAir: HTMLElement;
   private readonly sumBank: HTMLElement;
+  private readonly nextStageBtn: HTMLButtonElement;
   private readonly garageBtn: HTMLButtonElement;
   private readonly sumGarageBtn: HTMLButtonElement;
   private readonly muteBtn: HTMLButtonElement;
@@ -59,7 +68,7 @@ export class RaceHudOverlay {
       </div>
 
       <div class="hud-shell">
-        <div style="width:100%; display:flex; flex-direction:column; align-items:center;">
+        <div style="width:100%; display:flex; flex-direction:column; align-items:center; gap:6px;">
           <header class="race-top-grid">
             <div class="race-metrics" aria-live="polite">
               <div class="metric-block">
@@ -78,13 +87,22 @@ export class RaceHudOverlay {
               </div>
             </div>
             <div class="race-top-actions">
-              <button type="button" class="toy-btn toy-btn--primary mini-btn garage-nav-btn" data-action="garage">
-                Garagem
-              </button>
+              <button type="button" class="toy-btn toy-btn--primary mini-btn garage-nav-btn" data-action="garage">Garagem</button>
               <button type="button" class="toy-btn toy-btn--blue mini-btn" data-action="mute" aria-label="Alternar som">🔊</button>
               <button type="button" class="toy-btn toy-btn--blue mini-btn" data-action="relaunch" aria-label="Relançar">↻</button>
             </div>
           </header>
+
+          <div class="track-progress hidden" data-el="progress-wrap" aria-hidden="true">
+            <span class="track-progress-tag">0m</span>
+            <div class="track-progress-bar">
+              <div class="track-progress-fill" data-el="progress-fill"></div>
+              <div class="track-progress-best" data-el="progress-best"></div>
+              <div class="track-progress-car" data-el="progress-car"></div>
+            </div>
+            <span class="track-progress-tag" data-el="progress-end">320m 🏁</span>
+          </div>
+
           <div class="race-banner" data-el="banner"></div>
         </div>
 
@@ -92,25 +110,14 @@ export class RaceHudOverlay {
           <h2 class="summary-title" data-el="sum-title">Fim da Corrida!</h2>
           <div class="summary-badge hidden" data-el="sum-badge">NOVO RECORDE!</div>
           <div class="summary-stats">
-            <div class="summary-stat">
-              <strong data-el="sum-dist">0 m</strong>
-              <span>Distância</span>
-            </div>
-            <div class="summary-stat">
-              <strong data-el="sum-coins">🪙 +0</strong>
-              <span>Total Ganho</span>
-            </div>
-            <div class="summary-stat">
-              <strong data-el="sum-speed">0 km/h</strong>
-              <span>Veloc. Máx.</span>
-            </div>
-            <div class="summary-stat">
-              <strong data-el="sum-air">0.0 s</strong>
-              <span>Tempo no Ar</span>
-            </div>
+            <div class="summary-stat"><strong data-el="sum-dist">0 m</strong><span>Distância</span></div>
+            <div class="summary-stat"><strong data-el="sum-coins">🪙 +0</strong><span>Total Ganho</span></div>
+            <div class="summary-stat"><strong data-el="sum-speed">0 km/h</strong><span>Veloc. Máx.</span></div>
+            <div class="summary-stat"><strong data-el="sum-air">0.0 s</strong><span>Tempo no Ar</span></div>
           </div>
           <div class="summary-breakdown" data-el="sum-break">Pista +0 · Distância +0</div>
           <div class="summary-bank" data-el="sum-bank">Banco: 🪙 0</div>
+          <button type="button" class="toy-btn toy-btn--blue next-stage-btn hidden" data-action="next-stage" data-el="next-stage">Próxima Fase →</button>
           <div class="summary-actions">
             <button type="button" class="toy-btn toy-btn--green" data-action="relaunch">Lançar de Novo</button>
             <button type="button" class="toy-btn toy-btn--primary garage-nav-btn" data-action="garage" data-el="sum-garage">Garagem</button>
@@ -119,8 +126,16 @@ export class RaceHudOverlay {
 
         <footer class="hud-bottom">
           <section class="aim-dock" data-el="aim-dock">
+            <div class="stage-switcher-row">
+              <button type="button" class="stage-arrow-btn" data-action="prev-stage" aria-label="Fase anterior">◀</button>
+              <button type="button" class="stage-pill-btn" data-action="open-stages" title="Ver todas as 4 fases">
+                <span data-el="stage-label">Fase 1/4 · Quarto (320m)</span>
+                <span class="stage-pill-caret">▾</span>
+              </button>
+              <button type="button" class="stage-arrow-btn" data-action="next-stage-cycle" aria-label="Próxima fase">▶</button>
+            </div>
             <div class="stat-bar-head">
-              <span data-el="stage-label">Quarto Gigante · 320 m</span>
+              <span>Estilingue</span>
               <span data-el="tension-label">Puxe para trás!</span>
             </div>
             <div class="tension-track">
@@ -131,9 +146,7 @@ export class RaceHudOverlay {
               <span class="hud-hint" style="display:flex; align-items:center; justify-content:center;">
                 Arraste p/ baixo e solte (verde = +25%)
               </span>
-              <button type="button" class="toy-btn toy-btn--green" data-action="quick-launch" style="min-height:44px; padding:8px 16px;">
-                Lançar!
-              </button>
+              <button type="button" class="toy-btn toy-btn--green" data-action="quick-launch" style="min-height:44px; padding:8px 16px;">Lançar!</button>
             </div>
           </section>
 
@@ -161,6 +174,11 @@ export class RaceHudOverlay {
     this.speedEl = this.q('[data-el="speed"]');
     this.coinsEl = this.q('[data-el="coins"]');
     this.bestEl = this.q('[data-el="best"]');
+    this.progressWrap = this.q('[data-el="progress-wrap"]');
+    this.progressFill = this.q('[data-el="progress-fill"]');
+    this.progressCar = this.q('[data-el="progress-car"]');
+    this.progressBest = this.q('[data-el="progress-best"]');
+    this.progressEnd = this.q('[data-el="progress-end"]');
     this.bannerEl = this.q('[data-el="banner"]');
     this.aimDock = this.q('[data-el="aim-dock"]');
     this.tensionFill = this.q('[data-el="tension-fill"]');
@@ -180,6 +198,7 @@ export class RaceHudOverlay {
     this.sumSpeed = this.q('[data-el="sum-speed"]');
     this.sumAir = this.q('[data-el="sum-air"]');
     this.sumBank = this.q('[data-el="sum-bank"]');
+    this.nextStageBtn = this.q<HTMLButtonElement>('[data-el="next-stage"]');
     this.garageBtn = this.q<HTMLButtonElement>('header [data-action="garage"]');
     this.sumGarageBtn = this.q<HTMLButtonElement>('[data-el="sum-garage"]');
     this.muteBtn = this.q<HTMLButtonElement>('[data-action="mute"]');
@@ -199,10 +218,15 @@ export class RaceHudOverlay {
       if (!(rawTarget instanceof HTMLElement)) return;
       const target = rawTarget.closest('button');
       if (!(target instanceof HTMLButtonElement)) return;
-      if (target.dataset.action === 'garage') this.callbacks.onOpenGarage();
-      if (target.dataset.action === 'relaunch') this.callbacks.onRelaunch();
-      if (target.dataset.action === 'quick-launch') this.callbacks.onQuickLaunch();
-      if (target.dataset.action === 'mute') this.callbacks.onToggleMute();
+      const action = target.dataset.action;
+      if (action === 'garage') this.callbacks.onOpenGarage();
+      if (action === 'open-stages') this.callbacks.onOpenStages();
+      if (action === 'prev-stage') this.callbacks.onCycleBiome(-1);
+      if (action === 'next-stage-cycle') this.callbacks.onCycleBiome(1);
+      if (action === 'next-stage') this.callbacks.onNextStage();
+      if (action === 'relaunch') this.callbacks.onRelaunch();
+      if (action === 'quick-launch') this.callbacks.onQuickLaunch();
+      if (action === 'mute') this.callbacks.onToggleMute();
     };
     this.root.addEventListener('click', onClick);
     this.cleanupFns.push(() => this.root.removeEventListener('click', onClick));
@@ -233,6 +257,7 @@ export class RaceHudOverlay {
     this.aimDock.classList.toggle('hidden', mode !== 'aiming');
     this.driveDock.classList.toggle('hidden', mode !== 'racing');
     this.summaryCard.classList.toggle('hidden', mode !== 'summary');
+    this.progressWrap.classList.toggle('hidden', mode !== 'racing');
     if (mode === 'racing') {
       this.hasSteeredOnce = false;
       this.driveHint.classList.remove('hidden');
@@ -261,6 +286,20 @@ export class RaceHudOverlay {
     this.bestEl.textContent = `Rec ${best.toFixed(0)}m`;
   }
 
+  public updateProgress(distanceM: number, finishZ: number, bestDistance: number): void {
+    const pct = Math.max(0, Math.min(100, (distanceM / Math.max(1, finishZ)) * 100));
+    this.progressFill.style.width = `${pct.toFixed(1)}%`;
+    this.progressCar.style.left = `${pct.toFixed(1)}%`;
+    this.progressEnd.textContent = `${finishZ}m 🏁`;
+    if (bestDistance > 4) {
+      const bestPct = Math.max(0, Math.min(100, (bestDistance / Math.max(1, finishZ)) * 100));
+      this.progressBest.style.left = `${bestPct.toFixed(1)}%`;
+      this.progressBest.classList.remove('hidden');
+    } else {
+      this.progressBest.classList.add('hidden');
+    }
+  }
+
   public setCoins(coins: number, pop = false): void {
     this.coinsEl.textContent = `🪙 ${coins}`;
     if (!pop) return;
@@ -272,12 +311,7 @@ export class RaceHudOverlay {
     }, 150);
   }
 
-  public updateSteerGuide(
-    active: boolean,
-    anchorX: number,
-    anchorY: number,
-    steerValue: number,
-  ): void {
+  public updateSteerGuide(active: boolean, anchorX: number, anchorY: number, steerValue: number): void {
     this.steerGuide.classList.toggle('is-active', active);
     if (!active) return;
     if (!this.hasSteeredOnce && Math.abs(steerValue) > 0.1) {
@@ -292,13 +326,9 @@ export class RaceHudOverlay {
   public updateTension(tension: number, isPerfect: boolean): void {
     const pct = Math.round(Math.max(0, Math.min(1, tension)) * 100);
     this.tensionFill.style.width = `${pct}%`;
-    if (tension <= 0.03) {
-      this.tensionLabel.textContent = 'Puxe para trás!';
-    } else if (isPerfect) {
-      this.tensionLabel.textContent = 'ZONA PERFEITA!';
-    } else {
-      this.tensionLabel.textContent = `${pct}%`;
-    }
+    if (tension <= 0.03) this.tensionLabel.textContent = 'Puxe para trás!';
+    else if (isPerfect) this.tensionLabel.textContent = 'ZONA PERFEITA!';
+    else this.tensionLabel.textContent = `${pct}%`;
   }
 
   public updateTelemetry(t: CarTelemetry): void {
@@ -326,6 +356,7 @@ export class RaceHudOverlay {
     bankCoins: number,
     isNewRecord: boolean,
     canUpgrade: boolean,
+    nextStageLabel: string | null = null,
   ): void {
     this.setMode('summary');
     this.sumTitle.textContent = t.crossedFinish ? 'Linha de Chegada!' : 'Fim da Corrida!';
@@ -339,6 +370,8 @@ export class RaceHudOverlay {
     if (rewards.finishBonus > 0) parts.push(`Chegada +${rewards.finishBonus}`);
     this.sumCoinsBreak.textContent = parts.join(' · ');
     this.sumBank.textContent = `Banco Total: 🪙 ${bankCoins}`;
+    this.nextStageBtn.classList.toggle('hidden', nextStageLabel === null);
+    if (nextStageLabel) this.nextStageBtn.textContent = `Ir p/ ${nextStageLabel} →`;
     this.setUpgradeBadge(canUpgrade);
   }
 

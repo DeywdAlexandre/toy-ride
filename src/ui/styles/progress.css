@@ -1,0 +1,115 @@
+.stage-switcher-row {
+  display: grid;
+  grid-template-columns: 34px 1fr 34px;
+  gap: 6px;
+  align-items: center;
+}
+
+.stage-arrow-btn {
+  width: 34px;
+  height: 32px;
+  border-radius: 10px;
+  border: 2.5px solid var(--toy-ink);
+  background: var(--toy-white);
+  color: var(--toy-ink);
+  font-size: 0.78rem;
+  font-weight: 900;
+  box-shadow: 0 2.5px 0 var(--toy-ink);
+  cursor: pointer;
+}
+
+.stage-arrow-btn:active {
+  transform: translateY(1.5px);
+  box-shadow: 0 1px 0 var(--toy-ink);
+}
+
+.stage-pill-btn {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 2.5px solid var(--toy-ink);
+  background: linear-gradient(180deg, #ffe77a 0%, var(--toy-yellow) 100%);
+  color: var(--toy-ink);
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  font-weight: 700;
+  box-shadow: 0 2.5px 0 var(--toy-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.stage-pill-caret {
+  font-size: 0.68rem;
+  opacity: 0.8;
+}
+
+.track-progress {
+  pointer-events: none;
+  width: 100%;
+  max-width: 370px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 2px solid var(--toy-ink);
+  background: rgba(255, 248, 232, 0.9);
+  box-shadow: 0 2.5px 0 rgba(30, 42, 58, 0.35);
+}
+
+.track-progress-tag {
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: var(--toy-ink);
+  white-space: nowrap;
+}
+
+.track-progress-bar {
+  position: relative;
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(30, 42, 58, 0.16);
+  border: 1.5px solid var(--toy-ink);
+}
+
+.track-progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #32d77b 0%, #29a3fa 100%);
+}
+
+.track-progress-best {
+  position: absolute;
+  top: -3px;
+  width: 3px;
+  height: 11px;
+  background: #ff3b4e;
+  border-radius: 2px;
+  transform: translateX(-50%);
+}
+
+.track-progress-car {
+  position: absolute;
+  top: 50%;
+  left: 0%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--toy-yellow);
+  border: 2px solid var(--toy-ink);
+  transform: translate(-50%, -50%);
+}
+
+.next-stage-btn {
+  width: 100%;
+  min-height: 40px;
+  font-size: 0.88rem;
+}

@@ -142,8 +142,8 @@ export class RCCarPhysics {
   public launch(power01: number, aimAngleRad: number, isPerfect: boolean): void {
     const clampedPower = THREE.MathUtils.clamp(power01, 0.22, 1.0);
     const wheelTier = this.getWheelTier();
-    const baseSpeed = THREE.MathUtils.lerp(21, 37, clampedPower);
-    const slingshotBonus = (Math.max(1, this.stats.slingshot) - 1) * 3.4;
+    const baseSpeed = THREE.MathUtils.lerp(16, 27, clampedPower);
+    const slingshotBonus = (Math.max(1, this.stats.slingshot) - 1) * 3.8;
     const wheelBonus = (wheelTier - 1) * 1.6;
     const engineBonus = (Math.max(1, this.stats.engine) - 1) * 1.5;
     const perfectMult = isPerfect ? 1.25 : 1.0;
@@ -173,7 +173,7 @@ export class RCCarPhysics {
     this.maxSpeedKmh = 0;
     this.airTime = 0;
     this.battery = 1.0;
-    this.nitro = Math.min(1.0, 0.65 + (Math.max(1, this.stats.nitro) - 1) * 0.12);
+    this.nitro = Math.min(1.0, 0.45 + (Math.max(1, this.stats.nitro) - 1) * 0.18);
     this.isBoosting = false;
     this.wasGrounded = false;
     this.prevForwardSpeed = launchSpeed;
@@ -321,9 +321,9 @@ export class RCCarPhysics {
 
       let nextForward = forwardSpeed;
       if (this.battery > 0) {
-        const drainRate = Math.max(0.032, (0.078 - (engineLv - 1) * 0.013) / cm.batteryMult);
+        const drainRate = Math.max(0.036, (0.115 - (engineLv - 1) * 0.020) / cm.batteryMult);
         this.battery = Math.max(0, this.battery - drainRate * dt);
-        const targetCruise = (22 + wheelTier * 2.2 + (engineLv - 1) * 2.8) * cm.speedMult + (inSlipZone ? 4 : 0);
+        const targetCruise = (16.5 + wheelTier * 2.4 + (engineLv - 1) * 3.0) * cm.speedMult + (inSlipZone ? 4 : 0);
         if (nextForward < targetCruise) {
           const accel = (13.5 + (engineLv - 1) * 2.6) * cm.accelMult;
           nextForward = Math.min(targetCruise, nextForward + accel * dt);

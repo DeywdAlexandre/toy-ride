@@ -90,11 +90,12 @@ export class KitchenBiome extends BaseTrackBiome {
     const rampTop = new THREE.MeshStandardMaterial({ map: createRampStripesTexture(), roughness: 0.25 });
     const woodSide = new THREE.MeshStandardMaterial({ color: '#c48a4e', roughness: 0.45 });
     const rampMats = [woodSide, woodSide, rampTop, woodSide, woodSide, woodSide];
-    const milkTex = createSpillPuddleTexture('rgba(255, 253, 245, 0.94)', 'rgba(215, 232, 245, 0.85)');
+    const jamTex = createSpillPuddleTexture('rgba(255, 59, 107, 0.92)', 'rgba(204, 24, 72, 0.85)');
+    const honeyTex = createSpillPuddleTexture('rgba(255, 183, 3, 0.92)', 'rgba(217, 130, 0, 0.82)');
 
-    // 1. Largada + Poça de Leite #1 (drift!) + Rampa Tabua
+    // 1. Largada + Poça de Geleia #1 (drift!) + Rampa Tabua
     this.collectibles.addCoinLine(new THREE.Vector3(0, 0.72, 10), new THREE.Vector3(0, 0.72, 24), 5);
-    this.addSlipZone(-1.4, 34, 3.6, 5.2, milkTex);
+    this.addSlipZone(-1.4, 34, 3.6, 5.2, jamTex);
     this.addFlushRamp(0, 46, 3.2, 0.24, 4.4, -0.22, rampMats);
     this.collectibles.addCoinLine(new THREE.Vector3(0, 1.8, 49), new THREE.Vector3(0, 1.8, 63), 6, 2.0);
 
@@ -105,12 +106,12 @@ export class KitchenBiome extends BaseTrackBiome {
     this.addBlockTower(0, 102);
     this.collectibles.addCoinLine(new THREE.Vector3(0, 0.75, 92), new THREE.Vector3(0, 0.75, 110), 5);
 
-    // 3. Bancada Elevada (Rota Alta) vs Poça de Leite #2 + Dominos
+    // 3. Bancada Elevada (Rota Alta) vs Poça de Mel #2 + Dominos
     this.addFlushRamp(-2.4, 120, 2.2, 0.22, 4.6, -0.22, rampMats);
     this.addElevatedDeck(-2.4, 2.06, 140, 2.0, 0.16, 15.0, new THREE.MeshStandardMaterial({ color: '#f3d2a4', roughness: 0.36 }), '#17b396');
     this.addFlushRamp(-2.4, 159.2, 2.2, 0.22, 4.2, 0.22, rampMats);
     this.collectibles.addCoinLine(new THREE.Vector3(-2.4, 2.8, 128), new THREE.Vector3(-2.4, 2.8, 152), 8);
-    this.addSlipZone(2.8, 138, 3.2, 7.0, milkTex);
+    this.addSlipZone(2.8, 138, 3.2, 7.0, honeyTex);
     this.addDominoLine(domino, 2.8, 148, 5, 1.5);
 
     // 4. Slalom de Canecas + Portal #2
@@ -120,8 +121,8 @@ export class KitchenBiome extends BaseTrackBiome {
     this.addFlushRamp(0, 206, 3.4, 0.24, 4.5, -0.23, rampMats);
     this.collectibles.addCoinLine(new THREE.Vector3(0, 2.0, 209), new THREE.Vector3(0, 2.0, 224), 6, 2.2);
 
-    // 5. Trecho final escorregadio + Portal #3 + Mega Salto (240..360m)
-    this.addSlipZone(0, 246, 4.4, 7.5, milkTex);
+    // 5. Trecho final escorregadio (Geleia!) + Portal #3 + Mega Salto (240..360m)
+    this.addSlipZone(0, 246, 4.4, 7.5, jamTex);
     this.addBlockTower(-2.6, 258);
     this.addBlockTower(2.6, 272);
     this.collectibles.addTurboPortal(0, 286);

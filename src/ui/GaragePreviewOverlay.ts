@@ -53,9 +53,11 @@ export class GaragePreviewOverlay {
     events: EventBus,
     initial: GarageInitialState,
     callbacks: GaragePreviewCallbacks,
+    initialTab: GarageTab = 'upgrades',
   ) {
     this.root = root;
     this.callbacks = callbacks;
+    this.activeTab = initialTab;
     this.state = {
       ...initial,
       upgrades: { ...initial.upgrades },

@@ -2,6 +2,7 @@ import './ui/styles/theme.css';
 import './ui/styles/hud.css';
 import './ui/styles/garage.css';
 import './ui/styles/race.css';
+import './ui/styles/progress.css';
 import { GameEngine } from './core/GameEngine';
 
 function showFatalError(container: HTMLElement, message: string): void {
