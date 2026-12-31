@@ -19,6 +19,7 @@ export class SceneManager {
   private orbitDistance = 12.2;
   private readonly orbitTarget = new THREE.Vector3(0, 1.4, 0.4);
   private shakeIntensity = 0;
+  private skyDome!: THREE.Mesh;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -28,7 +29,7 @@ export class SceneManager {
     this.scene.background = new THREE.Color('#bde5ff');
     this.scene.fog = new THREE.FogExp2('#e9f5ff', 0.0055);
 
-    this.camera = new THREE.PerspectiveCamera(58, 9 / 16, 0.1, 140);
+    this.camera = new THREE.PerspectiveCamera(58, 9 / 16, 0.1, 180);
 
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
@@ -49,7 +50,7 @@ export class SceneManager {
     this.scene.environmentIntensity = 0.65;
 
     this.sunLight = this.setupLights();
-    this.addSkyDome();
+    this.skyDome = this.addSkyDome();
 
     this.resizeObserver = new ResizeObserver(() => this.resize());
     if (this.canvas.parentElement) {
@@ -91,31 +92,32 @@ export class SceneManager {
     return sun;
   }
 
-  private addSkyDome(): void {
-    const skyGeo = new THREE.SphereGeometry(75, 24, 16);
+  private addSkyDome(): THREE.Mesh {
+    const skyGeo = new THREE.SphereGeometry(120, 24, 16);
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
+      depthTest: false,
+      fog: false,
       uniforms: {
         topColor: { value: new THREE.Color('#6ec1ff') },
         midColor: { value: new THREE.Color('#c8ecff') },
         bottomColor: { value: new THREE.Color('#fff2d6') },
       },
       vertexShader: `
-        varying vec3 vWorldPos;
+        varying vec3 vLocalPos;
         void main() {
-          vec4 wp = modelMatrix * vec4(position, 1.0);
-          vWorldPos = wp.xyz;
-          gl_Position = projectionMatrix * viewMatrix * wp;
+          vLocalPos = position;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }
       `,
       fragmentShader: `
         uniform vec3 topColor;
         uniform vec3 midColor;
         uniform vec3 bottomColor;
-        varying vec3 vWorldPos;
+        varying vec3 vLocalPos;
         void main() {
-          float h = normalize(vWorldPos).y;
+          float h = normalize(vLocalPos).y;
           vec3 col = h >= 0.0
             ? mix(midColor, topColor, pow(clamp(h, 0.0, 1.0), 0.7))
             : mix(midColor, bottomColor, clamp(-h * 3.0, 0.0, 1.0));
@@ -124,7 +126,10 @@ export class SceneManager {
       `,
     });
     const sky = new THREE.Mesh(skyGeo, skyMat);
+    sky.renderOrder = -1000;
+    sky.frustumCulled = false;
     this.scene.add(sky);
+    return sky;
   }
 
   private readonly handleWindowResize = (): void => {
@@ -274,6 +279,7 @@ export class SceneManager {
   }
 
   public render(): void {
+    this.skyDome.position.copy(this.camera.position);
     this.renderer.render(this.scene, this.camera);
   }
 

@@ -176,17 +176,23 @@ export class RoomBiome {
         0.05,
       ),
     );
-    for (const pz of [82, 102]) {
+    for (const pz of [86, 102]) {
       const support = new THREE.Mesh(
-        new THREE.BoxGeometry(2.6, 1.85, 2.2),
-        this.blockMats[pz === 82 ? 2 : 0],
+        new THREE.BoxGeometry(1.5, 1.85, 2.2),
+        this.blockMats[pz === 86 ? 2 : 0],
       );
       support.position.set(-2.3, 0.925, pz);
       support.castShadow = true;
       support.receiveShadow = true;
       this.group.add(support);
       this.staticBindings.push(
-        this.physics.addStaticBox({ x: 1.3, y: 0.925, z: 1.1 }, { x: -2.3, y: 0.925, z: pz }),
+        this.physics.addStaticBox(
+          { x: 0.75, y: 0.925, z: 1.1 },
+          { x: -2.3, y: 0.925, z: pz },
+          undefined,
+          0.05,
+          0.2,
+        ),
       );
     }
     this.collectibles.addCoinLine(
