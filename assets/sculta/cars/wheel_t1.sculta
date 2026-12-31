@@ -1,0 +1,27 @@
+# Toy Ride - Roda Nivel 1: Classica Fusca (banda branca + calota cromada)
+# Centrada na origem, eixo de rotacao = Y, face externa = +Y, raio = 0.26
+
+_outer = cyl(0.258, 0.145, segs=36, axis=y) | bevel(outer_rim, 0.032, segs=3)
+_tread = torus(0.195, 0.065, segs=36, rings=14) | rot(90, 0, 0)
+tire = union([_outer, _tread])
+  | smooth(angle=42)
+  | mat("tire_rubber", color=(0.11, 0.12, 0.14), metallic=0.05, roughness=0.84)
+
+# Faixa branca vintage na lateral externa
+whitewall = pipe(0.205, 0.155, 0.016)
+  | rot(90, 0, 0)
+  | move(0, 0.088, 0)
+  | mat("whitewall", color=(0.97, 0.96, 0.91), metallic=0.02, roughness=0.45)
+
+# Aro creme classico
+rim = cyl(0.158, 0.155, segs=32, axis=y)
+  | bevel(outer_rim, 0.015, segs=2)
+  | move(0, 0.018, 0)
+  | smooth(angle=35)
+  | mat("rim_cream", color=(0.96, 0.92, 0.80), metallic=0.18, roughness=0.28)
+
+# Calota cromada abaulada do Fusca (+Y externo)
+hubcap = ellipsoid(0.115, 0.048, 0.115, segs=28, rings=12)
+  | move(0, 0.095, 0)
+  | smooth(angle=45)
+  | mat("chrome", color=(0.90, 0.93, 0.97), metallic=0.94, roughness=0.12)

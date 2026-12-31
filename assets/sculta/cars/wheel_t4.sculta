@@ -1,0 +1,31 @@
+# Toy Ride - Roda Nivel 4: Monster Turbo (cravos duplos gigantes + aro dourado)
+# Centrada na origem, eixo de rotacao = Y, face externa = +Y, raio = 0.33
+
+_base_tire = cyl(0.298, 0.270, segs=36, axis=y) | bevel(outer_rim, 0.045, segs=3)
+_lug_l = box(0.072, 0.105, 0.062, at=(0.298, 0.068, 0)) | bevel(all, 0.012, segs=1)
+_lug_r = box(0.072, 0.105, 0.062, at=(0.298, -0.068, 0)) | bevel(all, 0.012, segs=1)
+_lugs_l = [_lug_l | rot(0, i * 24, 0) for i in range(15)]
+_lugs_r = [_lug_r | rot(0, i * 24 + 12, 0) for i in range(15)]
+tire = union([_base_tire] + _lugs_l + _lugs_r)
+  | cut(cyl(0.165, 0.34, segs=28, axis=y))
+  | smooth(angle=30)
+  | mat("tire_rubber", color=(0.09, 0.10, 0.12), metallic=0.05, roughness=0.88)
+
+# Aro preto anodizado fundo
+_barrel = pipe(0.172, 0.140, 0.22) | rot(90, 0, 0)
+_back = cyl(0.155, 0.05, segs=28, axis=y, at=(0, 0.02, 0))
+rim_inner = union([_barrel, _back])
+  | smooth(angle=35)
+  | mat("rim_black", color=(0.14, 0.16, 0.20), metallic=0.75, roughness=0.28)
+
+# Face dourada anodizada com 6 raios agressivos
+_gold_ring = pipe(0.176, 0.138, 0.036) | rot(90, 0, 0) | move(0, 0.115, 0)
+_gold_spokes = [box(0.044, 0.042, 0.155) | rot(0, i * 60, 0) | move(0, 0.095, 0) for i in range(6)]
+rim_gold = union([_gold_ring] + _gold_spokes)
+  | smooth(angle=35)
+  | mat("anodized_gold", color=(1.0, 0.74, 0.16), metallic=0.88, roughness=0.20)
+
+# Cubo turbo azul metalico
+hub_turbo = cyl(0.064, 0.085, segs=18, axis=y, at=(0, 0.105, 0))
+  | bevel(outer_rim, 0.016, segs=2)
+  | mat("turbo_blue", color=(0.12, 0.56, 1.0), metallic=0.82, roughness=0.20)

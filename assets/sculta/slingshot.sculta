@@ -1,0 +1,49 @@
+# Toy Ride - Estilingue Gigante 3D (Estilo Toy / Pixar)
+# Z-up, unidades em metros, +X = direcao de lancamento, Y = largura
+# Abertura livre: y = +-1.45 (2.90 m) | Ganchos: x = 0.0, y = +-1.35, z = 0.72
+
+# ---- 1. Plataforma / trilho de largada baixinho entre as bases ----
+_pad_main = box(2.35, 2.55, 0.035, z0=0)
+  | bevel(outer_rim, 0.012, segs=1)
+launch_pad = _pad_main
+  | mat("pad_slate", color=(0.20, 0.27, 0.36), metallic=0.18, roughness=0.46)
+
+_pad_rail_l = box(2.30, 0.12, 0.048, at=(0, 1.18, 0.024)) | bevel(top_rim, 0.012, segs=1)
+_pad_rail_r = box(2.30, 0.12, 0.048, at=(0, -1.18, 0.024)) | bevel(top_rim, 0.012, segs=1)
+pad_stripes = union([_pad_rail_l, _pad_rail_r])
+  | mat("toy_yellow", color=(1.0, 0.80, 0.14), metallic=0.10, roughness=0.28)
+
+# Setas de direcao de lancamento (+X) no piso
+_arrow1 = extrude2d([(-0.18, -0.34), (0.16, 0.0), (-0.18, 0.34), (-0.02, 0.0)], 0.032, 0.046, plane="xy")
+_arrow2 = _arrow1 | move(0.55, 0, 0)
+_arrow3 = _arrow1 | move(-0.55, 0, 0)
+pad_arrows = union([_arrow1, _arrow2, _arrow3])
+  | mat("toy_cyan", color=(0.22, 0.82, 1.0), metallic=0.05, roughness=0.26, emissive=(0.15, 0.65, 0.95), emissive_strength=0.45)
+
+# ---- 2. Bases vermelhas robustas com placas amarelas e rebites cromados ----
+def make_base(side) = box(0.95, 0.68, 0.18, z0=0) | bevel(top_rim, 0.04, segs=2) | bevel(vertical, 0.08, segs=2) | move(0, side * 1.48, 0) | mat("toy_red", color=(0.95, 0.22, 0.24), metallic=0.12, roughness=0.26)
+base_left = make_base(1)
+base_right = make_base(-1)
+
+def make_plate(side) = box(0.68, 0.44, 0.07, z0=0.16) | bevel(top_rim, 0.02, segs=1) | bevel(vertical, 0.05, segs=2) | move(0, side * 1.48, 0) | mat("toy_yellow", color=(1.0, 0.80, 0.14), metallic=0.12, roughness=0.26)
+plate_left = make_plate(1)
+plate_right = make_plate(-1)
+
+def make_rivets(side) = union([cyl(0.034, 0.032, segs=12, z0=0.22, at=(dx, side * 1.48 + dy, 0)) for dx in [-0.24, 0.24] for dy in [-0.13, 0.13]]) | mat("chrome", color=(0.88, 0.91, 0.95), metallic=0.92, roughness=0.14)
+rivets_left = make_rivets(1)
+rivets_right = make_rivets(-1)
+
+# ---- 3. Postes forquilha de madeira quente + abracadeiras azuis + topo arredondado ----
+def make_post(side) = union([tube(bezier([(0, side * 1.48, 0.18), (0.04, side * 1.50, 0.62), (0.06, side * 1.56, 1.08), (0.02, side * 1.58, 1.46)], segs=18), r=0.135), sphere(0.142, segs=20, rings=12) | move(0.02, side * 1.58, 1.46)]) | smooth(angle=40) | mat("toy_wood", color=(0.76, 0.48, 0.24), metallic=0.04, roughness=0.45)
+post_left = make_post(1)
+post_right = make_post(-1)
+
+# Abracadeiras azuis de brinquedo nos postes (base e altura do gancho)
+def make_clamps(side) = union([cyl(0.162, 0.10, segs=24, at=(0.045, side * 1.51, 0.72)), cyl(0.158, 0.08, segs=24, at=(0.02, side * 1.49, 0.34)), cyl(0.155, 0.08, segs=24, at=(0.04, side * 1.57, 1.24))]) | smooth(angle=35) | mat("toy_blue", color=(0.18, 0.58, 0.98), metallic=0.20, roughness=0.25)
+clamps_left = make_clamps(1)
+clamps_right = make_clamps(-1)
+
+# ---- 4. Ganchos / argolas cromadas em (x=0.0, y=+-1.35, z=0.72) ----
+def make_anchor(side) = union([cyl(0.045, 0.18, segs=16, axis=y, at=(0.0, side * 1.42, 0.72)), torus(0.072, 0.022, segs=20, rings=10) | rot(0, 90, 0) | move(0.0, side * 1.35, 0.72)]) | smooth(angle=40) | mat("chrome", color=(0.90, 0.93, 0.97), metallic=0.94, roughness=0.12)
+anchor_left = make_anchor(1)
+anchor_right = make_anchor(-1)

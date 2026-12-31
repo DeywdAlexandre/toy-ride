@@ -1,0 +1,15 @@
+# Toy Ride - Moeda Dourada 3D com estrela em relevo
+# Centrada na origem, r = 0.44, espessura = 0.11, eixo Y = face da moeda
+
+_disc = cyl(0.42, 0.085, segs=32, axis=y) | bevel(outer_rim, 0.018, segs=2)
+_rim = pipe(0.44, 0.355, 0.115) | rot(90, 0, 0)
+coin_body = union([_disc, _rim])
+  | smooth(angle=38)
+  | mat("coin_gold", color=(1.0, 0.78, 0.10), metallic=0.82, roughness=0.20, emissive=(0.35, 0.22, 0.0), emissive_strength=0.45)
+
+# Emblema de estrela em relevo nas duas faces (+Y e -Y)
+_s_pts = [((0.23 if i % 2 == 0 else 0.10) * cos(2 * pi * i / 10 + pi / 2), (0.23 if i % 2 == 0 else 0.10) * sin(2 * pi * i / 10 + pi / 2)) for i in range(10)]
+_star_f = _s_pts | extrude2d(0.038, 0.068, plane="xz")
+_star_b = _s_pts | extrude2d(-0.068, -0.038, plane="xz")
+coin_stars = union([_star_f, _star_b])
+  | mat("coin_highlight", color=(1.0, 0.90, 0.36), metallic=0.86, roughness=0.14, emissive=(0.45, 0.32, 0.02), emissive_strength=0.55)

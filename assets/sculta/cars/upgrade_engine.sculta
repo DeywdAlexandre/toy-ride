@@ -1,0 +1,30 @@
+# Toy Ride - Upgrade: Motor Baja Exposto com Escapamento Duplo
+# Coordenadas alinhadas ao fusca_body.sculta (-X = traseira)
+
+# Bloco metalico aletado saindo da traseira
+_block = box(0.28, 0.34, 0.20, at=(-1.06, 0, 0.44)) | bevel(all, 0.025, segs=2)
+_cyl_l = box(0.18, 0.14, 0.14, at=(-1.04, 0.22, 0.44)) | bevel(all, 0.015, segs=1)
+_cyl_r = box(0.18, 0.14, 0.14, at=(-1.04, -0.22, 0.44)) | bevel(all, 0.015, segs=1)
+engine_block = union([_block, _cyl_l, _cyl_r])
+  | mat("alloy_silver", color=(0.74, 0.78, 0.84), metallic=0.86, roughness=0.28)
+
+# Filtro de ar cromado redondo com tampa vermelha esportiva
+_air_base = cyl(0.125, 0.075, segs=24, at=(-1.04, 0, 0.57))
+air_filter_ring = _air_base
+  | mat("chrome", color=(0.90, 0.93, 0.97), metallic=0.92, roughness=0.14)
+
+air_filter_cap = cyl(0.132, 0.026, segs=24, at=(-1.04, 0, 0.615))
+  | bevel(outer_rim, 0.008, segs=2)
+  | mat("sport_red", color=(0.96, 0.18, 0.20), metallic=0.35, roughness=0.22)
+
+# Gaiola protetora Baja em volta do motor
+_cage = tube([(-0.96, -0.26, 0.34), (-1.20, -0.24, 0.36), (-1.22, -0.20, 0.56), (-1.22, 0.20, 0.56), (-1.20, 0.24, 0.36), (-0.96, 0.26, 0.34)], r=0.020)
+engine_cage = _cage
+  | mat("trim_dark", color=(0.18, 0.21, 0.26), metallic=0.45, roughness=0.42)
+
+# 2 Escapamentos duplos curvados para cima
+_ex_l = tube(bezier([(-1.12, 0.14, 0.42), (-1.28, 0.16, 0.42), (-1.34, 0.17, 0.58), (-1.38, 0.17, 0.72)], segs=18), r=0.032)
+_ex_r = tube(bezier([(-1.12, -0.14, 0.42), (-1.28, -0.16, 0.42), (-1.34, -0.17, 0.58), (-1.38, -0.17, 0.72)], segs=18), r=0.032)
+exhausts = union([_ex_l, _ex_r])
+  | smooth(angle=40)
+  | mat("chrome", color=(0.90, 0.93, 0.97), metallic=0.94, roughness=0.12)

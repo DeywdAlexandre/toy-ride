@@ -1,0 +1,24 @@
+# Toy Ride - Roda Nivel 2: Street Esportiva (5 raios prata + cubo vermelho)
+# Centrada na origem, eixo de rotacao = Y, face externa = +Y, raio = 0.27
+
+_body = cyl(0.268, 0.185, segs=36, axis=y) | bevel(outer_rim, 0.028, segs=3)
+_rim_lip_cut = cyl(0.175, 0.26, segs=32, axis=y)
+tire = _body | cut(_rim_lip_cut)
+  | smooth(angle=42)
+  | mat("tire_rubber", color=(0.10, 0.11, 0.13), metallic=0.06, roughness=0.80)
+
+# Aro externo prata brilhante
+_barrel = pipe(0.182, 0.155, 0.19) | rot(90, 0, 0)
+_spokes = [box(0.046, 0.040, 0.165) | rot(0, i * 72, 0) | move(0, 0.072, 0) for i in range(5)]
+_center_ring = cyl(0.072, 0.050, segs=24, axis=y, at=(0, 0.070, 0))
+rim = union([_barrel, _center_ring] + _spokes)
+  | smooth(angle=35)
+  | mat("alloy_silver", color=(0.82, 0.86, 0.90), metallic=0.88, roughness=0.18)
+
+# Disco de freio interno e cubo esportivo vermelho
+brake_disc = cyl(0.135, 0.04, segs=24, axis=y, at=(0, 0.01, 0))
+  | mat("steel_dark", color=(0.35, 0.38, 0.42), metallic=0.78, roughness=0.35)
+
+center_cap = cyl(0.048, 0.042, segs=20, axis=y, at=(0, 0.095, 0))
+  | bevel(outer_rim, 0.01, segs=2)
+  | mat("sport_red", color=(0.95, 0.18, 0.20), metallic=0.35, roughness=0.24)

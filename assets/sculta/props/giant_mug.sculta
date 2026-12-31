@@ -1,0 +1,26 @@
+# Toy Ride - Caneca Ceramica Gigante com Chocolate Quente
+# Z-up, z0 = 0, raio = 1.15, altura = 2.55
+
+_outer = cyl(1.15, 2.55, segs=36, z0=0) | bevel(bottom_rim, 0.08, segs=2)
+_body = _outer | shell(0.14, open_top=true)
+_handle = arc_tube(center=(1.08, 0, 1.28), rx=0.68, rz=0.72, start=-82, end=82, r=0.165)
+mug_body = _body | add(_handle)
+  | smooth(angle=40)
+  | mat("mug_ceramic", color=(0.96, 0.95, 0.90), metallic=0.06, roughness=0.22)
+
+# Faixa decorativa amarela/vermelha estilo Toy
+mug_band = pipe(1.175, 1.135, 0.52)
+  | move(0, 0, 1.28)
+  | smooth(angle=40)
+  | mat("mug_stripe", color=(0.96, 0.28, 0.24), metallic=0.05, roughness=0.24)
+
+# Rim amarelo no topo
+mug_rim = torus(1.08, 0.085, segs=36, rings=12)
+  | move(0, 0, 2.53)
+  | smooth(angle=40)
+  | mat("mug_yellow", color=(1.0, 0.80, 0.16), metallic=0.08, roughness=0.22)
+
+# Chocolate quente brilhante dentro da caneca
+cocoa = cyl(1.02, 0.12, segs=32, z0=2.05)
+  | smooth(angle=35)
+  | mat("hot_cocoa", color=(0.24, 0.12, 0.06), metallic=0.08, roughness=0.12)

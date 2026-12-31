@@ -1,0 +1,212 @@
+# Toy Ride - Fusca RC Base (Estilo Toy / Pixar) — Pass 2 Refinado
+# Z-up, unidades em metros, +X = frente, -X = traseira
+# Eixos das rodas: Dianteiro (0.68, +-0.56, 0.26) | Traseiro (-0.66, +-0.58, 0.26)
+
+# ---- Constantes de proporcao ----
+fw_x = 0.68
+rw_x = -0.66
+fw_y = 0.56
+rw_y = 0.58
+axle_z = 0.26
+well_r = 0.325
+
+# ---- 1. Carroceria principal (perfil lateral + planta arredondada) ----
+_side_pts = [
+  (-1.02, 0.21, 0.04),
+  (1.02, 0.21, 0.04),
+  (1.06, 0.36, 0.14),
+  (0.94, 0.50, 0.16),
+  (0.68, 0.57, 0.18),
+  (0.42, 0.62, 0.10),
+  (0.18, 0.95, 0.18),
+  (-0.18, 1.00, 0.24),
+  (-0.56, 0.87, 0.22),
+  (-0.84, 0.60, 0.18),
+  (-1.05, 0.42, 0.16),
+  (-1.06, 0.28, 0.08)
+]
+_side_body = _side_pts | fillet2d(segs=6) | extrude2d(-0.52, 0.52, plane="xz")
+
+_plan_pts = [
+  (-1.08, -0.30, 0.22),
+  (-0.62, -0.47, 0.26),
+  (0.02, -0.49, 0.28),
+  (0.56, -0.44, 0.24),
+  (1.08, -0.25, 0.20),
+  (1.08, 0.25, 0.20),
+  (0.56, 0.44, 0.24),
+  (0.02, 0.49, 0.28),
+  (-0.62, 0.47, 0.26),
+  (-1.08, 0.30, 0.22)
+]
+_plan_mask = _plan_pts | fillet2d(segs=6) | extrude2d(0.15, 1.12, plane="xy")
+
+_front_arch_pts = [
+  (-0.56, 0.16, 0.05),
+  (0.56, 0.16, 0.05),
+  (0.54, 0.56, 0.14),
+  (0.42, 0.90, 0.18),
+  (0.0, 1.04, 0.24),
+  (-0.42, 0.90, 0.18),
+  (-0.54, 0.56, 0.14)
+]
+_front_mask = _front_arch_pts | fillet2d(segs=6) | extrude2d(-1.20, 1.20, plane="yz")
+
+_well_fl = cyl(well_r, 0.46, segs=32, axis=y, at=(fw_x, fw_y - 0.06, axle_z))
+_well_fr = cyl(well_r, 0.46, segs=32, axis=y, at=(fw_x, -fw_y + 0.06, axle_z))
+_well_rl = cyl(well_r, 0.46, segs=32, axis=y, at=(rw_x, rw_y - 0.06, axle_z))
+_well_rr = cyl(well_r, 0.46, segs=32, axis=y, at=(rw_x, -rw_y + 0.06, axle_z))
+
+fusca_shell = _side_body
+  | intersect(_plan_mask)
+  | intersect(_front_mask)
+  | cut([_well_fl, _well_fr, _well_rl, _well_rr])
+  | smooth(angle=38)
+  | mat("body_paint", color=(0.16, 0.64, 0.98), metallic=0.16, roughness=0.22)
+
+# ---- 2. Faixas esportivas (capo, teto e tampa traseira - limpas e sem cortar vidros) ----
+_hood_stripe = [
+  (0.40, 0.61, 0.03),
+  (0.72, 0.575, 0.12),
+  (0.95, 0.50, 0.12),
+  (1.06, 0.36, 0.08),
+  (1.06, 0.28, 0.04),
+  (0.96, 0.28, 0.04),
+  (0.40, 0.54, 0.03)
+]
+stripe_hood = _hood_stripe | fillet2d(segs=5) | extrude2d(-0.095, 0.095, plane="xz")
+  | move(0, 0, 0.012)
+  | mat("stripe_white", color=(0.98, 0.97, 0.92), metallic=0.05, roughness=0.24)
+
+_roof_stripe = [
+  (-0.56, 0.85, 0.04),
+  (-0.50, 0.90, 0.10),
+  (-0.18, 1.005, 0.20),
+  (0.16, 0.965, 0.14),
+  (0.20, 0.90, 0.04),
+  (-0.18, 0.93, 0.12)
+]
+stripe_roof = _roof_stripe | fillet2d(segs=5) | extrude2d(-0.095, 0.095, plane="xz")
+  | move(0, 0, 0.008)
+  | mat("stripe_white", color=(0.98, 0.97, 0.92), metallic=0.05, roughness=0.24)
+
+# ---- 3. 4 Para-lamas abaulados classicos do Fusca ----
+def make_fender(cx, cy, sx, sy, sz, well_cy) = ellipsoid(sx, sy, sz, segs=32, rings=18) | move(cx, cy, 0.27) | cut(box(1.10, 0.90, 0.40, at=(cx, cy, 0.01))) | cut(cyl(well_r, 0.56, segs=32, axis=y, at=(cx, well_cy, axle_z))) | smooth(angle=42) | mat("body_paint", color=(0.16, 0.64, 0.98), metallic=0.16, roughness=0.22)
+
+fender_fl = make_fender(fw_x - 0.02, 0.44, 0.46, 0.26, 0.36, fw_y)
+fender_fr = make_fender(fw_x - 0.02, -0.44, 0.46, 0.26, 0.36, -fw_y)
+fender_rl = make_fender(rw_x + 0.02, 0.46, 0.47, 0.27, 0.37, rw_y)
+fender_rr = make_fender(rw_x + 0.02, -0.46, 0.47, 0.27, 0.37, -rw_y)
+
+# ---- 4. Estribos laterais + friso cromado ----
+running_board_l = box(0.76, 0.16, 0.06, at=(0.01, 0.54, 0.22))
+  | bevel(outer_rim, 0.015, segs=2)
+  | mat("trim_dark", color=(0.18, 0.21, 0.26), metallic=0.1, roughness=0.62)
+running_board_r = box(0.76, 0.16, 0.06, at=(0.01, -0.54, 0.22))
+  | bevel(outer_rim, 0.015, segs=2)
+  | mat("trim_dark", color=(0.18, 0.21, 0.26), metallic=0.1, roughness=0.62)
+
+board_trim_l = box(0.74, 0.03, 0.025, at=(0.01, 0.615, 0.225))
+  | mat("chrome", color=(0.88, 0.91, 0.95), metallic=0.92, roughness=0.14)
+board_trim_r = box(0.74, 0.03, 0.025, at=(0.01, -0.615, 0.225))
+  | mat("chrome", color=(0.88, 0.91, 0.95), metallic=0.92, roughness=0.14)
+
+# ---- 5. Vidros brilhantes (para-brisa, vigia traseiro, laterais) ----
+# Para-brisa bem posicionado na face dianteira inclinada (rot antes de move!)
+windshield = box(0.08, 0.66, 0.30)
+  | bevel(all, 0.024, segs=2)
+  | rot(0, -35, 0)
+  | move(0.31, 0, 0.77)
+  | smooth(angle=35)
+  | mat("glass_tint", color=(0.12, 0.24, 0.40), metallic=0.30, roughness=0.07)
+
+# Moldura sutil superior e inferior do para-brisa
+windshield_frame = box(0.095, 0.70, 0.33)
+  | bevel(all, 0.026, segs=2)
+  | rot(0, -35, 0)
+  | move(0.295, 0, 0.768)
+  | mat("trim_dark", color=(0.18, 0.21, 0.26), metallic=0.2, roughness=0.52)
+
+# Vigia traseiro oval inclinado acompanhando o arco fastback
+rear_window = ellipsoid(0.06, 0.27, 0.12, segs=28, rings=14)
+  | rot(0, 48, 0)
+  | move(-0.66, 0, 0.73)
+  | smooth(angle=38)
+  | mat("glass_tint", color=(0.12, 0.24, 0.40), metallic=0.30, roughness=0.07)
+
+_win_pts = [
+  (-0.46, 0.65, 0.07),
+  (0.24, 0.65, 0.05),
+  (0.13, 0.89, 0.09),
+  (-0.18, 0.92, 0.13),
+  (-0.45, 0.81, 0.11)
+]
+def make_side_win(side) = _win_pts | fillet2d(segs=5) | extrude2d(-0.045, 0.045, plane="xz") | move(0, side * 0.432, 0) | smooth(angle=35) | mat("glass_tint", color=(0.12, 0.24, 0.40), metallic=0.30, roughness=0.07)
+
+side_win_l = make_side_win(1)
+side_win_r = make_side_win(-1)
+
+# ---- 6. Farois redondos completos e protuberantes com aro cromado ----
+def make_headlight_rim(side) = union([cyl(0.12, 0.24, segs=28, axis=x, at=(0.955, side * 0.44, 0.45)) | bevel(outer_rim, 0.02, segs=2), torus(0.106, 0.020, segs=28, rings=12) | rot(0, 90, 0) | move(1.072, side * 0.44, 0.45)]) | smooth(angle=40) | mat("chrome", color=(0.88, 0.91, 0.95), metallic=0.92, roughness=0.14)
+
+headlight_rim_l = make_headlight_rim(1)
+headlight_rim_r = make_headlight_rim(-1)
+
+headlight_lens_l = ellipsoid(0.042, 0.096, 0.096, segs=24, rings=12)
+  | move(1.078, 0.44, 0.45)
+  | mat("headlight_glow", color=(1.0, 0.96, 0.80), metallic=0.05, roughness=0.12, emissive=(1.0, 0.92, 0.65), emissive_strength=1.5)
+headlight_lens_r = ellipsoid(0.042, 0.096, 0.096, segs=24, rings=12)
+  | move(1.078, -0.44, 0.45)
+  | mat("headlight_glow", color=(1.0, 0.96, 0.80), metallic=0.05, roughness=0.12, emissive=(1.0, 0.92, 0.65), emissive_strength=1.5)
+
+# Piscas pequenininhos laranjas em cima dos para-lamas (charme classico!)
+turn_signal_l = ellipsoid(0.055, 0.032, 0.028, segs=16, rings=10)
+  | move(0.84, 0.44, 0.61)
+  | mat("turn_amber", color=(1.0, 0.56, 0.08), metallic=0.05, roughness=0.22)
+turn_signal_r = ellipsoid(0.055, 0.032, 0.028, segs=16, rings=10)
+  | move(0.84, -0.44, 0.61)
+  | mat("turn_amber", color=(1.0, 0.56, 0.08), metallic=0.05, roughness=0.22)
+
+# ---- 7. Lanternas traseiras ovais + grade do motor + placa amarela ----
+def make_taillight(side) = ellipsoid(0.048, 0.058, 0.080, segs=20, rings=12) | move(-1.02, side * 0.44, 0.42) | mat("taillight", color=(0.95, 0.14, 0.16), metallic=0.05, roughness=0.18, emissive=(0.85, 0.08, 0.08), emissive_strength=1.0)
+
+taillight_l = make_taillight(1)
+taillight_r = make_taillight(-1)
+
+# Base da grade + aletas unidas (1 shell unico sem warning)
+_vent_base = box(0.03, 0.34, 0.16, at=(-0.925, 0, 0.51)) | rot(0, 28, 0)
+_vent_ribs = [box(0.05, 0.30, 0.018, at=(-0.91 - i * 0.022, 0, 0.57 - i * 0.036)) for i in range(4)]
+engine_vents = union([box(0.04, 0.30, 0.15) | rot(0, -34, 0) | move(-0.945, 0, 0.50), box(0.04, 0.24, 0.02, at=(-0.94, 0, 0.54)), box(0.04, 0.24, 0.02, at=(-0.97, 0, 0.49)), box(0.04, 0.24, 0.02, at=(-0.99, 0, 0.45))])
+  | mat("trim_dark", color=(0.18, 0.21, 0.26), metallic=0.1, roughness=0.62)
+
+license_plate = box(0.035, 0.28, 0.11, at=(-1.055, 0, 0.34))
+  | bevel(outer_rim, 0.01, segs=1)
+  | mat("plate_yellow", color=(1.0, 0.80, 0.16), metallic=0.05, roughness=0.32)
+
+# ---- 8. Para-choques cromados classicos com garras ----
+def make_bumper(x_pos, x_sign) = union([tube(bezier([(x_pos - x_sign * 0.08, -0.56, 0.26), (x_pos, -0.34, 0.26), (x_pos + x_sign * 0.025, 0.0, 0.26), (x_pos, 0.34, 0.26), (x_pos - x_sign * 0.08, 0.56, 0.26)], segs=24), r=0.034), box(0.06, 0.045, 0.13, at=(x_pos + x_sign * 0.01, 0.28, 0.29)) | bevel(all, 0.012, segs=1), box(0.06, 0.045, 0.13, at=(x_pos + x_sign * 0.01, -0.28, 0.29)) | bevel(all, 0.012, segs=1), box(0.16, 0.04, 0.035, at=(x_pos - x_sign * 0.08, 0.28, 0.26)), box(0.16, 0.04, 0.035, at=(x_pos - x_sign * 0.08, -0.28, 0.26))]) | smooth(angle=35) | mat("chrome", color=(0.88, 0.91, 0.95), metallic=0.92, roughness=0.14)
+
+bumper_front = make_bumper(1.10, 1)
+bumper_rear = make_bumper(-1.10, -1)
+
+# ---- 9. Chassi RC, eixos, retrovisores e antena RC ----
+_chassis_pan = box(1.88, 0.78, 0.09, at=(0.0, 0.0, 0.22)) | bevel(vertical, 0.08, segs=2)
+_axle_front = cyl(0.032, 1.06, segs=16, axis=y, at=(fw_x, 0, axle_z))
+_axle_rear = cyl(0.032, 1.10, segs=16, axis=y, at=(rw_x, 0, axle_z))
+chassis = union([_chassis_pan, _axle_front, _axle_rear])
+  | mat("chassis", color=(0.14, 0.16, 0.20), metallic=0.25, roughness=0.68)
+
+def make_mirror(side) = union([tube([(0.32, side * 0.45, 0.62), (0.31, side * 0.54, 0.67)], r=0.012), ellipsoid(0.028, 0.048, 0.048, segs=18, rings=10) | move(0.30, side * 0.56, 0.68)]) | mat("chrome", color=(0.88, 0.91, 0.95), metallic=0.92, roughness=0.14)
+
+mirror_l = make_mirror(1)
+mirror_r = make_mirror(-1)
+
+# Antena RC charmosa inclinada para tras com ponteira vermelha
+_ant_base = cyl(0.028, 0.04, segs=16, at=(-0.22, -0.14, 0.985))
+_ant_mast = tube([(-0.22, -0.14, 0.99), (-0.30, -0.14, 1.24), (-0.38, -0.14, 1.44)], r=0.01)
+antenna_mast = union([_ant_base, _ant_mast])
+  | mat("trim_dark", color=(0.18, 0.21, 0.26), metallic=0.35, roughness=0.45)
+
+antenna_tip = sphere(0.032, segs=18, rings=12)
+  | move(-0.38, -0.14, 1.45)
+  | mat("antenna_tip", color=(1.0, 0.22, 0.24), metallic=0.05, roughness=0.20)

@@ -1,0 +1,20 @@
+# Toy Ride - Giz de Cera Gigante deitado ao longo de X
+# Comprimento total ~4.8 m, raio = 0.36, centrado em z = 0.36 (assenta em z = 0)
+
+_shaft = cyl(0.36, 3.80, segs=24, axis=x, at=(-0.45, 0, 0.36))
+_collar = cone(0.36, 0.24, 0.42, segs=24) | rot(0, 90, 0) | move(1.66, 0, 0.36)
+_tip = cone(0.24, 0.055, 0.52, segs=24) | rot(0, 90, 0) | move(2.12, 0, 0.36)
+crayon_wax = union([_shaft, _collar, _tip])
+  | smooth(angle=40)
+  | mat("crayon_body", color=(0.95, 0.22, 0.28), metallic=0.02, roughness=0.38)
+
+# Rotulo de papel creme + 2 faixas escuras classicas
+crayon_wrapper = cyl(0.372, 2.75, segs=24, axis=x, at=(-0.55, 0, 0.36))
+  | smooth(angle=40)
+  | mat("crayon_label", color=(0.97, 0.94, 0.84), metallic=0.0, roughness=0.72)
+
+_band_a = cyl(0.380, 0.22, segs=24, axis=x, at=(-1.62, 0, 0.36))
+_band_b = cyl(0.380, 0.22, segs=24, axis=x, at=(0.52, 0, 0.36))
+crayon_bands = union([_band_a, _band_b])
+  | smooth(angle=40)
+  | mat("crayon_ink", color=(0.14, 0.16, 0.20), metallic=0.04, roughness=0.62)

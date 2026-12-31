@@ -1,0 +1,21 @@
+# Toy Ride - Domino Gigante em pe (sincronizado 1:1 com DynamicBox Rapier3D)
+# x = 0.30 (espessura), y = 1.08 (largura), z = 2.10 (altura), centrado em (0, 0, 0)
+
+domino_body = box(0.30, 1.08, 2.10)
+  | bevel(all, 0.055, segs=2)
+  | smooth(angle=36)
+  | mat("domino_navy", color=(0.16, 0.24, 0.42), metallic=0.14, roughness=0.26)
+
+# Divisoria central dourada nas duas faces (+X e -X)
+_div_f = box(0.03, 0.88, 0.06, at=(0.155, 0, 0))
+_div_b = box(0.03, 0.88, 0.06, at=(-0.155, 0, 0))
+domino_divider = union([_div_f, _div_b])
+  | mat("domino_gold", color=(1.0, 0.80, 0.16), metallic=0.45, roughness=0.22)
+
+# Pintinhas claras (3 em cima, 2 embaixo) nas duas faces
+_top_pips = [(0, 0.52), (-0.28, 0.78), (0.28, 0.26)]
+_bot_pips = [(-0.26, -0.32), (0.26, -0.74)]
+_pips_f = [sphere(0.09, segs=14, rings=8) | move(0.145, a, b) for (a, b) in _top_pips + _bot_pips]
+_pips_b = [sphere(0.09, segs=14, rings=8) | move(-0.145, a, b) for (a, b) in _top_pips + _bot_pips]
+domino_pips = union(_pips_f + _pips_b)
+  | mat("domino_ivory", color=(0.98, 0.96, 0.90), metallic=0.04, roughness=0.24)

@@ -1,0 +1,27 @@
+# Toy Ride - Roda Nivel 3: Off-Road Baja (cravos radiais + beadlock amarelo)
+# Centrada na origem, eixo de rotacao = Y, face externa = +Y, raio = 0.30
+
+_base_tire = cyl(0.278, 0.215, segs=36, axis=y) | bevel(outer_rim, 0.036, segs=3)
+_knob = box(0.056, 0.205, 0.052, at=(0.274, 0, 0)) | bevel(all, 0.010, segs=1)
+_knobs = [_knob | rot(0, i * 22.5, 0) for i in range(16)]
+tire = union([_base_tire] + _knobs)
+  | cut(cyl(0.155, 0.28, segs=28, axis=y))
+  | smooth(angle=32)
+  | mat("tire_rubber", color=(0.11, 0.12, 0.14), metallic=0.04, roughness=0.88)
+
+# Aro grafite robusto
+_hub = cyl(0.162, 0.175, segs=28, axis=y)
+_dish = cyl(0.132, 0.06, segs=28, axis=y, at=(0, 0.072, 0))
+rim = _hub | cut(_dish)
+  | smooth(angle=35)
+  | mat("rim_gunmetal", color=(0.22, 0.25, 0.30), metallic=0.72, roughness=0.32)
+
+# Anel beadlock amarelo vibrante + parafusos
+_ring = pipe(0.168, 0.132, 0.032) | rot(90, 0, 0) | move(0, 0.095, 0)
+_bolts = [cyl(0.012, 0.022, segs=6, axis=y, at=(0.150 * cos(2 * pi * i / 8), 0.106, 0.150 * sin(2 * pi * i / 8))) for i in range(8)]
+beadlock = union([_ring] + _bolts)
+  | mat("baja_yellow", color=(1.0, 0.80, 0.14), metallic=0.25, roughness=0.24)
+
+# Cubo central prata
+hub_nut = cyl(0.055, 0.06, segs=6, axis=y, at=(0, 0.062, 0))
+  | mat("alloy_silver", color=(0.86, 0.89, 0.92), metallic=0.90, roughness=0.18)

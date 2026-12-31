@@ -1,0 +1,136 @@
+:root {
+  --toy-yellow: #ffd23f;
+  --toy-yellow-dark: #d99b00;
+  --toy-red: #ff4d4d;
+  --toy-red-dark: #c22525;
+  --toy-blue: #2d9cff;
+  --toy-blue-dark: #116ec2;
+  --toy-green: #2ed573;
+  --toy-green-dark: #189e4f;
+  --toy-orange: #ff8c2b;
+  --toy-orange-dark: #c85c00;
+  --toy-cream: #fff8e8;
+  --toy-white: #ffffff;
+  --toy-ink: #1e2a3a;
+  --toy-ink-soft: #4c5d73;
+  --toy-shadow: rgba(30, 42, 58, 0.22);
+  --font-display: 'Fredoka', 'Nunito', system-ui, -apple-system, sans-serif;
+  --font-body: 'Nunito', 'Fredoka', system-ui, -apple-system, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#app {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #b9e3ff;
+  color: var(--toy-ink);
+  font-family: var(--font-body);
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#app {
+  position: relative;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+#game-canvas:active {
+  cursor: grabbing;
+}
+
+#ui-root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding:
+    max(14px, env(safe-area-inset-top))
+    max(14px, env(safe-area-inset-right))
+    max(18px, env(safe-area-inset-bottom))
+    max(14px, env(safe-area-inset-left));
+  z-index: 10;
+}
+
+.toy-btn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 12px 20px;
+  border: 3px solid var(--toy-ink);
+  border-radius: 18px;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--toy-ink);
+  background: var(--toy-yellow);
+  box-shadow:
+    0 5px 0 var(--toy-ink),
+    0 10px 20px var(--toy-shadow);
+  cursor: pointer;
+  transition: transform 90ms ease, box-shadow 90ms ease, filter 120ms ease;
+  touch-action: manipulation;
+}
+
+.toy-btn:hover {
+  filter: brightness(1.04);
+}
+
+.toy-btn:active {
+  transform: translateY(4px);
+  box-shadow:
+    0 1px 0 var(--toy-ink),
+    0 4px 10px var(--toy-shadow);
+}
+
+.toy-btn--primary {
+  background: linear-gradient(180deg, #ffe36e 0%, var(--toy-yellow) 100%);
+  color: var(--toy-ink);
+}
+
+.toy-btn--blue {
+  background: linear-gradient(180deg, #59b3ff 0%, var(--toy-blue) 100%);
+  color: var(--toy-white);
+  text-shadow: 0 2px 0 rgba(17, 110, 194, 0.7);
+}
+
+.toy-btn--red {
+  background: linear-gradient(180deg, #ff7070 0%, var(--toy-red) 100%);
+  color: var(--toy-white);
+  text-shadow: 0 2px 0 rgba(194, 37, 37, 0.7);
+}
+
+.toy-btn--green {
+  background: linear-gradient(180deg, #54e890 0%, var(--toy-green) 100%);
+  color: var(--toy-ink);
+}
+
+.toy-btn:focus-visible {
+  outline: 3px solid var(--toy-white);
+  outline-offset: 2px;
+}

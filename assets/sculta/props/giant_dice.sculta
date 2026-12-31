@@ -1,0 +1,22 @@
+# Toy Ride - Dado Gigante Toy
+# Lado = 1.40 m, centrado em (0, 0, 0)
+
+dice_body = box(1.40, 1.40, 1.40)
+  | bevel(all, 0.14, segs=3)
+  | smooth(angle=38)
+  | mat("dice_ivory", color=(0.97, 0.96, 0.92), metallic=0.06, roughness=0.22)
+
+# Pintinha vermelha no topo (1)
+pip_top = sphere(0.14, segs=18, rings=10)
+  | move(0, 0, 0.68)
+  | mat("pip_red", color=(0.94, 0.16, 0.20), metallic=0.05, roughness=0.22)
+
+# Faces laterais: +X (2), -X (5), +Y (3), -Y (4), -Z (6)
+_p_px = [sphere(0.115, segs=14, rings=8) | move(0.68, a, b) for (a, b) in [(-0.34, -0.34), (0.34, 0.34)]]
+_p_nx = [sphere(0.115, segs=14, rings=8) | move(-0.68, a, b) for (a, b) in [(0, 0), (-0.36, -0.36), (-0.36, 0.36), (0.36, -0.36), (0.36, 0.36)]]
+_p_py = [sphere(0.115, segs=14, rings=8) | move(a, 0.68, b) for (a, b) in [(0, 0), (-0.35, -0.35), (0.35, 0.35)]]
+_p_ny = [sphere(0.115, segs=14, rings=8) | move(a, -0.68, b) for (a, b) in [(-0.35, -0.35), (-0.35, 0.35), (0.35, -0.35), (0.35, 0.35)]]
+_p_nz = [sphere(0.115, segs=14, rings=8) | move(a, b, -0.68) for (a, b) in [(-0.34, -0.36), (0, -0.36), (0.34, -0.36), (-0.34, 0.36), (0, 0.36), (0.34, 0.36)]]
+
+dice_pips = union(_p_px + _p_nx + _p_py + _p_ny + _p_nz)
+  | mat("pip_dark", color=(0.12, 0.15, 0.20), metallic=0.08, roughness=0.28)

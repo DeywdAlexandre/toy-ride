@@ -1,0 +1,28 @@
+# Toy Ride - Portal de Turbo 3D
+# Z-up, +X = direcao de passagem, abertura livre y = +-1.9 (3.8 m), altura 2.9 m
+
+# Bases azuis largas
+def make_base(side) = box(0.92, 0.72, 0.24, z0=0) | bevel(top_rim, 0.04, segs=2) | bevel(vertical, 0.08, segs=2) | move(0, side * 2.15, 0) | mat("arch_blue", color=(0.14, 0.56, 0.98), metallic=0.22, roughness=0.25)
+base_l = make_base(1)
+base_r = make_base(-1)
+
+# Pilares verticais amarelos vibrantes
+def make_pillar(side) = box(0.48, 0.42, 2.75, z0=0.20) | bevel(vertical, 0.06, segs=2) | move(0, side * 2.15, 0) | mat("arch_yellow", color=(1.0, 0.80, 0.14), metallic=0.16, roughness=0.24)
+pillar_l = make_pillar(1)
+pillar_r = make_pillar(-1)
+
+# Faixas luminosas ciano internas nos pilares
+_strip_l = box(0.50, 0.08, 2.35, at=(0, 1.94, 1.55))
+_strip_r = box(0.50, 0.08, 2.35, at=(0, -1.94, 1.55))
+glow_strips = union([_strip_l, _strip_r])
+  | mat("turbo_glow", color=(0.18, 0.90, 1.0), metallic=0.05, roughness=0.12, emissive=(0.15, 0.85, 1.0), emissive_strength=1.8)
+
+# Arco superior vermelho vibrante
+_arch = box(0.68, 4.95, 0.62, at=(0, 0, 3.02)) | bevel(outer_rim, 0.08, segs=2)
+top_arch = _arch
+  | mat("arch_red", color=(0.96, 0.22, 0.24), metallic=0.16, roughness=0.24)
+
+# Placa frontal emissiva com 3 chevrons apontando para cima/frente
+_bar_f = box(0.74, 3.60, 0.20, at=(0, 0, 3.02)) | bevel(all, 0.03, segs=1)
+top_glow_bar = _bar_f
+  | mat("turbo_glow", color=(0.18, 0.90, 1.0), metallic=0.05, roughness=0.12, emissive=(0.15, 0.85, 1.0), emissive_strength=1.8)

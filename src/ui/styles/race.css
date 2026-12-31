@@ -1,0 +1,407 @@
+.race-top-grid {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.race-metrics {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 14px;
+  border: 2.5px solid var(--toy-ink);
+  background: rgba(255, 248, 232, 0.94);
+  box-shadow: 0 3px 0 var(--toy-ink);
+  min-width: 0;
+}
+
+.metric-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.05;
+  flex-shrink: 0;
+}
+
+.metric-value {
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--toy-ink);
+  white-space: nowrap;
+}
+
+.metric-value--coin {
+  color: #c77b00;
+  display: inline-block;
+  transition: transform 110ms ease;
+}
+
+.metric-value--coin.is-pop {
+  transform: scale(1.28);
+}
+
+.metric-label {
+  font-size: 0.56rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--toy-ink-soft);
+  white-space: nowrap;
+}
+
+.metric-divider {
+  width: 2px;
+  height: 22px;
+  background: rgba(30, 42, 58, 0.18);
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.race-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.mini-btn {
+  min-height: 36px;
+  padding: 5px 7px;
+  border-radius: 12px;
+  font-size: 0.7rem;
+  border-width: 2.5px;
+  box-shadow: 0 3px 0 var(--toy-ink);
+  white-space: nowrap;
+}
+
+@media (min-width: 520px) {
+  .race-top-grid {
+    gap: 10px;
+  }
+
+  .race-metrics {
+    gap: 10px;
+    padding: 7px 12px;
+  }
+
+  .metric-value {
+    font-size: 1.08rem;
+  }
+
+  .metric-label {
+    font-size: 0.62rem;
+  }
+
+  .race-top-actions {
+    gap: 6px;
+  }
+
+  .mini-btn {
+    min-height: 40px;
+    padding: 6px 10px;
+    font-size: 0.78rem;
+  }
+}
+
+.race-banner {
+  pointer-events: none;
+  margin-top: 8px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 3px solid var(--toy-ink);
+  background: linear-gradient(180deg, #54e890 0%, var(--toy-green) 100%);
+  color: var(--toy-ink);
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 700;
+  box-shadow: 0 4px 0 var(--toy-ink);
+  transform: scale(0.9);
+  opacity: 0;
+  transition: transform 150ms ease, opacity 150ms ease;
+}
+
+.race-banner.is-visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.race-banner--cyan {
+  background: linear-gradient(180deg, #6ef0ff 0%, #19c7ff 100%);
+}
+
+.race-banner--gold {
+  background: linear-gradient(180deg, #ffe36e 0%, var(--toy-yellow) 100%);
+}
+
+.aim-dock {
+  pointer-events: auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 20px;
+  border: 3px solid var(--toy-ink);
+  background: rgba(255, 248, 232, 0.94);
+  box-shadow: 0 5px 0 var(--toy-ink);
+}
+
+.tension-track {
+  position: relative;
+  width: 100%;
+  height: 18px;
+  border-radius: 999px;
+  border: 2.5px solid var(--toy-ink);
+  background: #e6ecf5;
+  overflow: hidden;
+}
+
+.tension-perfect-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 80%;
+  width: 15%;
+  background: rgba(46, 213, 115, 0.42);
+  border-left: 2px dashed #168746;
+  border-right: 2px dashed #168746;
+}
+
+.tension-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffd23f 0%, #ff8c2b 65%, #2ed573 88%, #ff4242 100%);
+  transition: width 40ms linear;
+}
+
+.drive-footer-row {
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.drive-bars-stack {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 16px;
+  border: 2.5px solid var(--toy-ink);
+  background: rgba(255, 248, 232, 0.88);
+  box-shadow: 0 3px 0 rgba(30, 42, 58, 0.25);
+}
+
+.stat-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stat-bar-head {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--toy-ink);
+}
+
+.stat-bar-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  border: 2px solid var(--toy-ink);
+  background: rgba(255, 255, 255, 0.9);
+  overflow: hidden;
+}
+
+.stat-bar-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--toy-green);
+}
+
+.stat-bar-fill--nitro {
+  background: linear-gradient(90deg, #2d9cff 0%, #22e6ff 100%);
+}
+
+.ctrl-btn--turbo {
+  pointer-events: auto;
+  width: 118px;
+  height: 68px;
+  border-radius: 22px;
+  font-size: 1.08rem;
+  flex-shrink: 0;
+}
+
+.ctrl-btn--turbo.is-pressed {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--toy-ink);
+  filter: brightness(1.08);
+}
+
+/* Indicador tatil flutuante onde o dedo/mouse toca para dirigir livremente */
+.floating-steer-guide {
+  position: fixed;
+  pointer-events: none;
+  z-index: 8;
+  width: 96px;
+  height: 44px;
+  margin-left: -48px;
+  margin-top: -22px;
+  border-radius: 999px;
+  border: 2.5px solid rgba(30, 42, 58, 0.55);
+  background: rgba(255, 248, 232, 0.42);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.floating-steer-guide.is-active {
+  opacity: 1;
+}
+
+.floating-steer-knob {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 3px solid var(--toy-ink);
+  background: var(--toy-yellow);
+  box-shadow: 0 3px 0 rgba(30, 42, 58, 0.45);
+}
+
+.summary-card {
+  pointer-events: auto;
+  margin: auto 0;
+  width: 100%;
+  max-width: 370px;
+  padding: 20px 18px;
+  border-radius: 24px;
+  border: 3.5px solid var(--toy-ink);
+  background: var(--toy-cream);
+  box-shadow:
+    0 7px 0 var(--toy-ink),
+    0 18px 34px var(--toy-shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.summary-title {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--toy-red);
+}
+
+.summary-badge {
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 2px solid var(--toy-ink);
+  background: var(--toy-yellow);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.summary-stats {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.summary-stat {
+  padding: 8px 6px;
+  border-radius: 14px;
+  border: 2px solid var(--toy-ink);
+  background: var(--toy-white);
+}
+
+.summary-stat strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+}
+
+.summary-stat span {
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--toy-ink-soft);
+}
+
+.summary-actions {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.summary-breakdown {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--toy-ink-soft);
+}
+
+.summary-bank {
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 2px solid var(--toy-ink);
+  background: #fff3c4;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #9c5600;
+}
+
+.garage-nav-btn {
+  position: relative;
+}
+
+.garage-nav-btn.has-upgrade::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--toy-green);
+  border: 2.5px solid var(--toy-ink);
+  box-shadow: 0 0 0 2px var(--toy-white);
+  animation: pulseBadge 1.1s ease-in-out infinite;
+}
+
+@keyframes pulseBadge {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.22); }
+}
+
+.hidden {
+  display: none !important;
+}
+
+@media (orientation: landscape) and (min-width: 720px) {
+  .aim-dock {
+    max-width: 620px;
+  }
+
+  .drive-footer-row {
+    max-width: 580px;
+  }
+}

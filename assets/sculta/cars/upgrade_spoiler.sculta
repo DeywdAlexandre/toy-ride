@@ -1,0 +1,38 @@
+# Toy Ride - Upgrade: Aerofolio Esportivo Traseiro
+# Coordenadas alinhadas ao fusca_body.sculta (-X = traseira)
+
+# Dois suportes firmes ligando a carroceria traseira ate a asa
+_pylon_pts = [
+  (-0.76, 0.62),
+  (-0.92, 0.60),
+  (-1.02, 0.89),
+  (-0.88, 0.89)
+]
+_pylon_l = _pylon_pts | fillet2d(r=0.018, segs=3) | extrude2d(-0.022, 0.022, plane="xz") | move(0, 0.28, 0)
+_pylon_r = _pylon_pts | fillet2d(r=0.018, segs=3) | extrude2d(-0.022, 0.022, plane="xz") | move(0, -0.28, 0)
+spoiler_pylons = union([_pylon_l, _pylon_r])
+  | mat("trim_dark", color=(0.16, 0.19, 0.24), metallic=0.55, roughness=0.38)
+
+# Asa aerodinamica inclinada amarela vibrante (super destaque Toy!)
+_foil_pts = [
+  (-1.12, 0.92, 0.024),
+  (-0.80, 0.855, 0.020),
+  (-0.80, 0.885, 0.016),
+  (-1.12, 0.96, 0.020)
+]
+spoiler_wing = _foil_pts | fillet2d(segs=5) | extrude2d(-0.56, 0.56, plane="xz")
+  | smooth(angle=35)
+  | mat("spoiler_yellow", color=(1.0, 0.80, 0.12), metallic=0.22, roughness=0.20)
+
+# Placas laterais (endplates) vermelhas esportivas
+_end_pts = [
+  (-1.16, 0.86, 0.03),
+  (-0.76, 0.81, 0.03),
+  (-0.76, 0.93, 0.03),
+  (-1.16, 1.01, 0.03)
+]
+_end_l = _end_pts | fillet2d(segs=4) | extrude2d(-0.018, 0.018, plane="xz") | move(0, 0.565, 0)
+_end_r = _end_pts | fillet2d(segs=4) | extrude2d(-0.018, 0.018, plane="xz") | move(0, -0.565, 0)
+spoiler_endplates = union([_end_l, _end_r])
+  | smooth(angle=30)
+  | mat("sport_red", color=(0.96, 0.18, 0.20), metallic=0.25, roughness=0.22)
