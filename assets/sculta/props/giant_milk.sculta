@@ -1,0 +1,23 @@
+# Toy Ride - Caixa de Leite Gigante Toy (Cozinha)
+# Z-up, unidades em metros, base em Z = 0
+
+carton = box(1.5, 1.5, 2.55, z0=0)
+  | bevel(vertical, 0.08, segs=2)
+  | mat("milk_white", color=(0.98, 0.97, 0.94), metallic=0.04, roughness=0.34)
+
+band = box(1.54, 1.54, 0.85, z0=0.82)
+  | bevel(vertical, 0.08, segs=2)
+  | mat("milk_blue", color=(0.20, 0.64, 0.98), metallic=0.04, roughness=0.30)
+
+_roof_pts = [(-0.76, 2.54), (0.76, 2.54), (0.0, 3.16)]
+roof = _roof_pts | extrude2d(-0.75, 0.75, plane="xz")
+  | mat("milk_blue", color=(0.20, 0.64, 0.98), metallic=0.04, roughness=0.30)
+
+ridge = box(0.18, 1.50, 0.22, at=(0, 0, 3.22))
+  | bevel(all, 0.03, segs=1)
+  | mat("milk_white", color=(0.98, 0.97, 0.94), metallic=0.04, roughness=0.34)
+
+cap = cyl(0.22, 0.20, segs=24)
+  | rot(0, -40, 0)
+  | move(0.38, 0, 2.94)
+  | mat("milk_cap_red", color=(0.95, 0.22, 0.26), metallic=0.08, roughness=0.26)

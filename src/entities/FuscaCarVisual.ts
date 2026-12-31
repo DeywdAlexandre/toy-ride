@@ -50,6 +50,9 @@ const WHEEL_SLOTS_DEF: Array<{
   { id: 'rr', isFront: false, isLeft: false, x: -0.58, z: -0.66 },
 ];
 
+import type { CarId, CarSpec } from '../world/CarCatalog';
+import { CAR_CATALOG } from '../world/CarCatalog';
+
 export class FuscaCarVisual {
   public readonly root = new THREE.Group();
   private readonly chassisRoot = new THREE.Group();
@@ -58,7 +61,11 @@ export class FuscaCarVisual {
   private readonly upgradeGroups = new Map<CarUpgradePart, THREE.Group>();
   private readonly paintMaterials: THREE.MeshStandardMaterial[] = [];
   private readonly popTimers = new Map<THREE.Object3D, number>();
+  private readonly bodyCache = new Map<CarId, THREE.Group>();
 
+  private currentCarSpec: CarSpec = CAR_CATALOG[0];
+  private currentBodyMesh: THREE.Group | null = null;
+  private currentColorHex = FUSCA_PAINT_COLORS[0].hex;
   private currentWheelTier: WheelTier = 1;
   private wheelSpinAngle = 0;
   private currentSteer = 0;
@@ -102,8 +109,8 @@ export class FuscaCarVisual {
       loader.loadModel('./models/upgrade_spoiler.glb'),
     ]);
 
-    car.registerPaintMaterials(body);
-    car.modelRotateRoot.add(body);
+    car.bodyCache.set('fusca', body);
+    car.attachBodyMesh(body, CAR_CATALOG[0]);
 
     const upgradeEntries: Array<[CarUpgradePart, THREE.Group]> = [
       ['bumper', upBumper],
@@ -131,7 +138,38 @@ export class FuscaCarVisual {
     return car;
   }
 
+  private attachBodyMesh(body: THREE.Group, spec: CarSpec): void {
+    if (this.currentBodyMesh) {
+      this.modelRotateRoot.remove(this.currentBodyMesh);
+    }
+    this.currentBodyMesh = body;
+    this.currentCarSpec = spec;
+    this.modelRotateRoot.add(body);
+    this.registerPaintMaterials(body);
+    this.setBodyColor(this.currentColorHex);
+    this.chassisRoot.position.y = this.currentRideOffset + spec.bodyLiftY;
+  }
+
+  public async setCarSpec(spec: CarSpec, loader: AssetLoader): Promise<void> {
+    if (spec.id === this.currentCarSpec.id && this.currentBodyMesh) return;
+    let body = this.bodyCache.get(spec.id);
+    if (!body) {
+      body = await loader.loadModel(spec.modelPath, { cloneMaterials: true });
+      this.bodyCache.set(spec.id, body);
+    }
+    this.attachBodyMesh(body, spec);
+    for (const slot of this.wheelSlots) {
+      slot.spinPivot.scale.setScalar(spec.wheelScale);
+    }
+    this.popTimers.set(body, 0.22);
+  }
+
+  public getCarSpec(): CarSpec {
+    return this.currentCarSpec;
+  }
+
   private registerPaintMaterials(body: THREE.Object3D): void {
+    this.paintMaterials.length = 0;
     const seen = new Set<THREE.Material>();
     body.traverse((child) => {
       if (!(child instanceof THREE.Mesh)) return;
@@ -188,6 +226,7 @@ export class FuscaCarVisual {
   }
 
   public setBodyColor(hex: string): void {
+    this.currentColorHex = hex;
     const color = new THREE.Color(hex);
     for (const mat of this.paintMaterials) {
       mat.color.copy(color);
@@ -312,7 +351,7 @@ export class FuscaCarVisual {
     this.suspensionPhase += dt * (2.6 + activeFactor * 8.0);
     const bob =
       Math.sin(this.suspensionPhase) * (0.006 + activeFactor * 0.012);
-    this.chassisRoot.position.y = this.currentRideOffset + bob;
+    this.chassisRoot.position.y = this.currentRideOffset + this.currentCarSpec.bodyLiftY + bob;
     this.chassisRoot.rotation.z =
       Math.sin(this.suspensionPhase * 0.7) * activeFactor * 0.018;
 

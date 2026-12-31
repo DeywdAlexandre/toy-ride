@@ -1,0 +1,123 @@
+# Toy Ride - Esportivo Drift RC (Estilo Toy / Pixar)
+# Z-up, unidades em metros, +X = frente, -X = traseira
+# Eixos das rodas: Dianteiro (0.68, +-0.56, 0.26) | Traseiro (-0.66, +-0.58, 0.26)
+
+fw_x = 0.68
+rw_x = -0.66
+axle_z = 0.26
+
+# ---- 1. Perfil lateral cupê em cunha aerodinâmica ----
+_side_pts = [
+  (-1.08, 0.18, 0.03),
+  (1.06, 0.18, 0.03),
+  (1.14, 0.30, 0.08),
+  (0.94, 0.44, 0.14),
+  (0.46, 0.50, 0.10),
+  (0.14, 0.78, 0.14),
+  (-0.36, 0.78, 0.16),
+  (-0.84, 0.56, 0.14),
+  (-1.10, 0.46, 0.09),
+  (-1.12, 0.26, 0.05)
+]
+_side_body = _side_pts | fillet2d(segs=5) | extrude2d(-0.56, 0.56, plane="xz")
+
+_plan_pts = [
+  (-1.12, -0.44, 0.16),
+  (-0.62, -0.56, 0.18),
+  (0.0, -0.52, 0.16),
+  (0.62, -0.56, 0.18),
+  (1.12, -0.36, 0.16),
+  (1.12, 0.36, 0.16),
+  (0.62, 0.56, 0.18),
+  (0.0, 0.52, 0.16),
+  (-0.62, 0.56, 0.18),
+  (-1.12, 0.44, 0.16)
+]
+_plan_mask = _plan_pts | fillet2d(segs=5) | extrude2d(0.12, 0.90, plane="xy")
+
+_w_fl = cyl(0.30, 0.38, segs=28, axis=y, at=(fw_x, 0.60, axle_z))
+_w_fr = cyl(0.30, 0.38, segs=28, axis=y, at=(fw_x, -0.60, axle_z))
+_w_rl = cyl(0.31, 0.38, segs=28, axis=y, at=(rw_x, 0.60, axle_z))
+_w_rr = cyl(0.31, 0.38, segs=28, axis=y, at=(rw_x, -0.60, axle_z))
+
+sport_shell = _side_body
+  | intersect(_plan_mask)
+  | cut([_w_fl, _w_fr, _w_rl, _w_rr])
+  | smooth(angle=38)
+  | mat("body_paint", color=(0.56, 0.24, 0.96), metallic=0.22, roughness=0.18)
+
+# ---- 2. Faixas racing centrais ----
+stripe_hood = box(0.66, 0.22, 0.04)
+  | bevel(all, 0.01, segs=1)
+  | rot(0, 9, 0)
+  | move(0.72, 0, 0.46)
+  | mat("stripe_white", color=(0.98, 0.97, 0.92), metallic=0.05, roughness=0.24)
+stripe_roof = box(0.56, 0.22, 0.03, at=(-0.12, 0, 0.78))
+  | bevel(all, 0.01, segs=1)
+  | mat("stripe_white", color=(0.98, 0.97, 0.92), metallic=0.05, roughness=0.24)
+
+# ---- 3. Cabine envidraçada baixa ----
+windshield = box(0.08, 0.76, 0.28)
+  | bevel(all, 0.02, segs=2)
+  | rot(0, -48, 0)
+  | move(0.28, 0, 0.65)
+  | smooth(angle=36)
+  | mat("glass_tint", color=(0.10, 0.18, 0.34), metallic=0.35, roughness=0.06)
+
+rear_window = box(0.08, 0.70, 0.28)
+  | bevel(all, 0.02, segs=2)
+  | rot(0, 56, 0)
+  | move(-0.60, 0, 0.65)
+  | smooth(angle=36)
+  | mat("glass_tint", color=(0.10, 0.18, 0.34), metallic=0.35, roughness=0.06)
+
+side_win_l = box(0.62, 0.06, 0.20, at=(-0.12, 0.44, 0.64))
+  | bevel(all, 0.02, segs=1)
+  | mat("glass_tint", color=(0.10, 0.18, 0.34), metallic=0.35, roughness=0.06)
+side_win_r = box(0.62, 0.06, 0.20, at=(-0.12, -0.44, 0.64))
+  | bevel(all, 0.02, segs=1)
+  | mat("glass_tint", color=(0.10, 0.18, 0.34), metallic=0.35, roughness=0.06)
+
+# ---- 4. Splitter dianteiro, saias laterais e difusor traseiro ----
+_splitter = box(0.26, 0.98, 0.06, at=(1.04, 0, 0.19)) | bevel(all, 0.018, segs=1)
+_skirt_l = box(0.92, 0.10, 0.08, at=(0.0, 0.52, 0.20)) | bevel(all, 0.018, segs=1)
+_skirt_r = box(0.92, 0.10, 0.08, at=(0.0, -0.52, 0.20)) | bevel(all, 0.018, segs=1)
+_diffuser = box(0.20, 0.92, 0.14, at=(-1.04, 0, 0.24)) | bevel(all, 0.02, segs=1)
+aero_trim = union([_splitter, _skirt_l, _skirt_r, _diffuser])
+  | mat("trim_dark", color=(0.14, 0.16, 0.20), metallic=0.25, roughness=0.48)
+
+# ---- 5. Farois agressivos LED + barra traseira LED ----
+headlight_l = box(0.10, 0.22, 0.07)
+  | bevel(all, 0.015, segs=1)
+  | rot(0, 12, 0)
+  | move(1.06, 0.33, 0.36)
+  | mat("headlight_glow", color=(0.86, 0.96, 1.0), emissive=(0.65, 0.90, 1.0), emissive_strength=1.8)
+headlight_r = box(0.10, 0.22, 0.07)
+  | bevel(all, 0.015, segs=1)
+  | rot(0, 12, 0)
+  | move(1.06, -0.33, 0.36)
+  | mat("headlight_glow", color=(0.86, 0.96, 1.0), emissive=(0.65, 0.90, 1.0), emissive_strength=1.8)
+
+tail_bar = box(0.06, 0.84, 0.08, at=(-1.08, 0, 0.42))
+  | bevel(all, 0.018, segs=1)
+  | mat("taillight", color=(1.0, 0.14, 0.18), emissive=(0.95, 0.08, 0.12), emissive_strength=1.5)
+
+# ---- 6. Asa traseira integrada discreta (não conflita com upgrade_spoiler!) ----
+_wing_l = box(0.16, 0.05, 0.14, at=(-0.92, 0.34, 0.58))
+_wing_r = box(0.16, 0.05, 0.14, at=(-0.92, -0.34, 0.58))
+_wing_top = box(0.22, 0.86, 0.04, at=(-0.94, 0, 0.65)) | bevel(all, 0.012, segs=1)
+lip_wing = union([_wing_l, _wing_r, _wing_top])
+  | mat("trim_dark", color=(0.16, 0.18, 0.22), metallic=0.25, roughness=0.42)
+
+# ---- 7. Chassi + eixos + antena RC ----
+_pan = box(1.94, 0.82, 0.08, at=(0, 0, 0.20)) | bevel(vertical, 0.06, segs=2)
+_ax_f = cyl(0.032, 1.06, segs=16, axis=y, at=(fw_x, 0, axle_z))
+_ax_r = cyl(0.032, 1.10, segs=16, axis=y, at=(rw_x, 0, axle_z))
+chassis = union([_pan, _ax_f, _ax_r])
+  | mat("chassis", color=(0.12, 0.14, 0.18), metallic=0.3, roughness=0.62)
+
+antenna_mast = tube([(-0.28, -0.18, 0.77), (-0.36, -0.18, 1.08), (-0.44, -0.18, 1.28)], r=0.01)
+  | mat("trim_dark", color=(0.18, 0.21, 0.26), metallic=0.35, roughness=0.45)
+antenna_tip = sphere(0.030, segs=16, rings=10)
+  | move(-0.44, -0.18, 1.29)
+  | mat("antenna_tip", color=(0.24, 0.90, 1.0), metallic=0.05, roughness=0.20)

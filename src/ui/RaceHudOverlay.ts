@@ -42,6 +42,7 @@ export class RaceHudOverlay {
   private readonly sumGarageBtn: HTMLButtonElement;
   private readonly muteBtn: HTMLButtonElement;
   private readonly turboBtn: HTMLButtonElement;
+  private readonly stageLabelEl: HTMLElement;
 
   private bannerTimer: number | null = null;
   private coinPopTimer: number | null = null;
@@ -119,7 +120,7 @@ export class RaceHudOverlay {
         <footer class="hud-bottom">
           <section class="aim-dock" data-el="aim-dock">
             <div class="stat-bar-head">
-              <span>Quarto Gigante · Estilingue</span>
+              <span data-el="stage-label">Quarto Gigante · 320 m</span>
               <span data-el="tension-label">Puxe para trás!</span>
             </div>
             <div class="tension-track">
@@ -183,6 +184,7 @@ export class RaceHudOverlay {
     this.sumGarageBtn = this.q<HTMLButtonElement>('[data-el="sum-garage"]');
     this.muteBtn = this.q<HTMLButtonElement>('[data-action="mute"]');
     this.turboBtn = this.q<HTMLButtonElement>('[data-ctrl="turbo"]');
+    this.stageLabelEl = this.q('[data-el="stage-label"]');
 
     this.bindButtons();
   }
@@ -243,6 +245,10 @@ export class RaceHudOverlay {
 
   public setMuted(muted: boolean): void {
     this.muteBtn.textContent = muted ? '🔇' : '🔊';
+  }
+
+  public setStageLabel(text: string): void {
+    this.stageLabelEl.textContent = text;
   }
 
   public setUpgradeBadge(available: boolean): void {

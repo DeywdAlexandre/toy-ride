@@ -29,9 +29,10 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.66rem;
+  font-size: 0.64rem;
   font-weight: 800;
   color: var(--toy-ink-soft);
+  white-space: nowrap;
 }
 
 .mute-icon-btn {
@@ -217,6 +218,99 @@
   opacity: 0.95;
 }
 
+.garage-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+
+.garage-tab {
+  min-height: 30px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  border: 2px solid var(--toy-ink);
+  background: var(--toy-white);
+  color: var(--toy-ink-soft);
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.garage-tab.is-active {
+  background: linear-gradient(180deg, #ffe36e 0%, var(--toy-yellow) 100%);
+  color: var(--toy-ink);
+  box-shadow: 0 2px 0 var(--toy-ink);
+}
+
+.garage-tab-body {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.selector-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.selector-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 7px 8px;
+  border-radius: 13px;
+  border: 2.5px solid var(--toy-ink);
+  background: var(--toy-white);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.selector-card.is-affordable {
+  background: #f2fff7;
+  border-color: #167a44;
+}
+
+.selector-card.is-max {
+  background: #fff9df;
+}
+
+.car-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1.5px solid var(--toy-ink);
+  flex-shrink: 0;
+}
+
+.mini-stat-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.6rem;
+  font-weight: 800;
+  color: var(--toy-ink-soft);
+  min-width: 0;
+}
+
+.mini-stat-row span {
+  width: 22px;
+  flex-shrink: 0;
+}
+
+.mini-stat-row .upg-pips {
+  flex: 1;
+  min-width: 0;
+}
+
+.stage-meta {
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: var(--toy-ink-soft);
+  padding: 3px 0;
+}
+
 .garage-play-btn {
   width: 100%;
   min-height: 44px;
@@ -232,6 +326,11 @@
 
   .upgrade-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .selector-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 8px;
   }
 

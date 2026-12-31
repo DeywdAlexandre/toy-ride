@@ -1,0 +1,108 @@
+# Toy Ride - Buggy Baja RC (Estilo Toy / Pixar)
+# Z-up, unidades em metros, +X = frente, -X = traseira
+# Eixos das rodas: Dianteiro (0.68, +-0.56, 0.26) | Traseiro (-0.66, +-0.58, 0.26)
+
+fw_x = 0.68
+rw_x = -0.66
+fw_y = 0.56
+rw_y = 0.58
+axle_z = 0.26
+
+# ---- 1. Chassi / banheira inferior escura ----
+_tub_pts = [
+  (-0.98, -0.34, 0.14),
+  (0.15, -0.38, 0.16),
+  (0.84, -0.26, 0.14),
+  (0.96, -0.18, 0.08),
+  (0.96, 0.18, 0.08),
+  (0.84, 0.26, 0.14),
+  (0.15, 0.38, 0.16),
+  (-0.98, 0.34, 0.14)
+]
+_tub = _tub_pts | fillet2d(segs=4) | extrude2d(0.20, 0.40, plane="xy")
+_skid_f = box(0.32, 0.46, 0.06) | bevel(all, 0.015, segs=1) | rot(0, -26, 0) | move(0.94, 0, 0.27)
+_ax_f = cyl(0.036, 1.06, segs=16, axis=y, at=(fw_x, 0, axle_z))
+_ax_r = cyl(0.040, 1.12, segs=16, axis=y, at=(rw_x, 0, axle_z))
+chassis = union([_tub, _skid_f, _ax_f, _ax_r])
+  | mat("chassis", color=(0.15, 0.18, 0.22), metallic=0.25, roughness=0.62)
+
+# ---- 2. Carroceria Baja (capo inclinado, laterais e tampa traseira) ----
+_hood_pts = [
+  (0.16, 0.36, 0.04),
+  (0.94, 0.32, 0.06),
+  (1.00, 0.44, 0.08),
+  (0.68, 0.56, 0.10),
+  (0.18, 0.62, 0.06)
+]
+_hood = _hood_pts | fillet2d(segs=4) | extrude2d(-0.36, 0.36, plane="xz")
+_side_l = box(1.22, 0.14, 0.22, at=(-0.14, 0.38, 0.46)) | bevel(all, 0.04, segs=2)
+_side_r = box(1.22, 0.14, 0.22, at=(-0.14, -0.38, 0.46)) | bevel(all, 0.04, segs=2)
+_tail = box(0.54, 0.66, 0.24, at=(-0.72, 0, 0.50)) | bevel(all, 0.06, segs=2)
+_roof_cap = box(0.58, 0.58, 0.06, at=(-0.16, 0, 0.96)) | bevel(all, 0.025, segs=2)
+buggy_shell = union([_hood, _side_l, _side_r, _tail, _roof_cap])
+  | smooth(angle=38)
+  | mat("body_paint", color=(1.0, 0.48, 0.10), metallic=0.14, roughness=0.22)
+
+# Faixa racing branca no capo e teto
+stripe_hood = box(0.66, 0.18, 0.04)
+  | bevel(all, 0.01, segs=1)
+  | rot(0, 15, 0)
+  | move(0.62, 0, 0.51)
+  | mat("stripe_white", color=(0.98, 0.97, 0.92), metallic=0.05, roughness=0.24)
+stripe_roof = box(0.50, 0.18, 0.03, at=(-0.16, 0, 0.99))
+  | bevel(all, 0.01, segs=1)
+  | mat("stripe_white", color=(0.98, 0.97, 0.92), metallic=0.05, roughness=0.24)
+
+# ---- 3. Para-lamas altos estilo buggy ----
+def make_bfender(x, side, w) = box(0.52, w, 0.08) | bevel(all, 0.025, segs=2) | move(x, side * 0.46, 0.62) | mat("trim_dark", color=(0.18, 0.21, 0.26), metallic=0.1, roughness=0.58)
+fender_fl = make_bfender(fw_x - 0.04, 1, 0.18)
+fender_fr = make_bfender(fw_x - 0.04, -1, 0.18)
+
+# ---- 4. Assento esportivo + cockpit ----
+_seat_base = box(0.36, 0.44, 0.10, at=(-0.14, 0, 0.42)) | bevel(all, 0.025, segs=1)
+_seat_back = box(0.10, 0.40, 0.34) | bevel(all, 0.03, segs=1) | rot(0, -16, 0) | move(-0.30, 0, 0.58)
+_dash = box(0.18, 0.56, 0.18, at=(0.24, 0, 0.58)) | bevel(all, 0.03, segs=1)
+seat = union([_seat_base, _seat_back, _dash])
+  | mat("trim_dark", color=(0.18, 0.21, 0.26), metallic=0.1, roughness=0.62)
+
+# ---- 5. Gaiola tubular completa (marca registrada do Buggy!) ----
+def rail_x(side) = tube([(0.34, side * 0.30, 0.56), (0.14, side * 0.28, 0.94), (-0.42, side * 0.28, 0.94), (-0.88, side * 0.30, 0.56)], r=0.034)
+_bar_top_f = tube([(0.14, -0.28, 0.94), (0.14, 0.28, 0.94)], r=0.034)
+_bar_top_r = tube([(-0.42, -0.28, 0.94), (-0.42, 0.28, 0.94)], r=0.034)
+_bar_rear_x = tube([(-0.42, -0.28, 0.94), (-0.88, 0.30, 0.56)], r=0.026)
+_bar_rear_y = tube([(-0.42, 0.28, 0.94), (-0.88, -0.30, 0.56)], r=0.026)
+_bumper_f = tube([(0.92, -0.34, 0.34), (1.06, -0.22, 0.36), (1.06, 0.22, 0.36), (0.92, 0.34, 0.34)], r=0.032)
+roll_cage = union([rail_x(1), rail_x(-1), _bar_top_f, _bar_top_r, _bar_rear_x, _bar_rear_y, _bumper_f])
+  | smooth(angle=35)
+  | mat("chrome", color=(0.82, 0.87, 0.92), metallic=0.88, roughness=0.22)
+
+# Molas traseiras amarelas visiveis
+def make_spring(side) = cyl(0.055, 0.32, segs=14, at=(-0.66, side * 0.40, 0.48)) | rot(0, -18, 0) | mat("coil_yellow", color=(1.0, 0.82, 0.10), metallic=0.1, roughness=0.35)
+spring_l = make_spring(1)
+spring_r = make_spring(-1)
+
+# ---- 6. Barra de 3 farois LED no teto + farois dianteiros ----
+_bar_housing = box(0.10, 0.46, 0.10, at=(0.18, 0, 1.00)) | bevel(all, 0.02, segs=1)
+light_bar_case = _bar_housing | mat("trim_dark", color=(0.18, 0.21, 0.26), metallic=0.2, roughness=0.50)
+
+def led_pod(y) = cyl(0.045, 0.04, segs=16, axis=x, at=(0.23, y, 1.00)) | mat("headlight_glow", color=(1.0, 0.96, 0.82), emissive=(1.0, 0.92, 0.65), emissive_strength=1.8)
+led_l = led_pod(0.14)
+led_c = led_pod(0.0)
+led_r = led_pod(-0.14)
+
+headlight_l = cyl(0.08, 0.08, segs=20, axis=x, at=(0.97, 0.24, 0.42))
+  | mat("headlight_glow", color=(1.0, 0.96, 0.82), emissive=(1.0, 0.92, 0.65), emissive_strength=1.6)
+headlight_r = cyl(0.08, 0.08, segs=20, axis=x, at=(0.97, -0.24, 0.42))
+  | mat("headlight_glow", color=(1.0, 0.96, 0.82), emissive=(1.0, 0.92, 0.65), emissive_strength=1.6)
+
+taillight_l = box(0.05, 0.16, 0.08, at=(-0.99, 0.20, 0.50))
+  | mat("taillight", color=(0.95, 0.14, 0.16), emissive=(0.85, 0.08, 0.08), emissive_strength=1.2)
+taillight_r = box(0.05, 0.16, 0.08, at=(-0.99, -0.20, 0.50))
+  | mat("taillight", color=(0.95, 0.14, 0.16), emissive=(0.85, 0.08, 0.08), emissive_strength=1.2)
+
+# ---- 7. Antena RC ----
+antenna_mast = tube([(-0.34, -0.20, 0.94), (-0.42, -0.20, 1.24), (-0.50, -0.20, 1.44)], r=0.01)
+  | mat("trim_dark", color=(0.18, 0.21, 0.26), metallic=0.35, roughness=0.45)
+antenna_tip = sphere(0.032, segs=16, rings=10)
+  | move(-0.50, -0.20, 1.45)
+  | mat("antenna_tip", color=(1.0, 0.22, 0.24), metallic=0.05, roughness=0.20)

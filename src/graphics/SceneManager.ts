@@ -20,6 +20,7 @@ export class SceneManager {
   private readonly orbitTarget = new THREE.Vector3(0, 1.4, 0.4);
   private shakeIntensity = 0;
   private skyDome!: THREE.Mesh;
+  private skyMat!: THREE.ShaderMaterial;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -125,11 +126,34 @@ export class SceneManager {
         }
       `,
     });
+    this.skyMat = skyMat;
     const sky = new THREE.Mesh(skyGeo, skyMat);
     sky.renderOrder = -1000;
     sky.frustumCulled = false;
     this.scene.add(sky);
     return sky;
+  }
+
+  public setAtmosphere(atmo: {
+    skyTop: string;
+    skyMid: string;
+    skyBottom: string;
+    fogColor: string;
+    fogDensity: number;
+    sunColor: string;
+    sunIntensity: number;
+    background: string;
+  }): void {
+    this.scene.background = new THREE.Color(atmo.background);
+    if (this.scene.fog instanceof THREE.FogExp2) {
+      this.scene.fog.color.set(atmo.fogColor);
+      this.scene.fog.density = atmo.fogDensity;
+    }
+    this.sunLight.color.set(atmo.sunColor);
+    this.sunLight.intensity = atmo.sunIntensity;
+    this.skyMat.uniforms.topColor.value.set(atmo.skyTop);
+    this.skyMat.uniforms.midColor.value.set(atmo.skyMid);
+    this.skyMat.uniforms.bottomColor.value.set(atmo.skyBottom);
   }
 
   private readonly handleWindowResize = (): void => {

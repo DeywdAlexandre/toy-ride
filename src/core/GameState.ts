@@ -1,3 +1,6 @@
+import { normalizeBiomeId, type BiomeId } from '../world/BiomeCatalog';
+import { normalizeCarId, type CarId } from '../world/CarCatalog';
+
 export type GamePhase = 'sandbox' | 'garage' | 'aiming' | 'racing' | 'summary';
 
 export interface UpgradeLevels {
@@ -12,7 +15,10 @@ export interface UpgradeLevels {
 export interface PlayerSaveData {
   version: 1;
   coins: number;
-  selectedCarId: string;
+  selectedCarId: CarId;
+  unlockedCarIds: CarId[];
+  selectedBiomeId: BiomeId;
+  unlockedBiomeIds: BiomeId[];
   paintColorHex: string;
   currentBiomeIndex: number;
   totalRuns: number;
@@ -28,7 +34,10 @@ function createDefaultSave(): PlayerSaveData {
   return {
     version: 1,
     coins: 0,
-    selectedCarId: 'starter_rc',
+    selectedCarId: 'fusca',
+    unlockedCarIds: ['fusca'],
+    selectedBiomeId: 'giant_room_1',
+    unlockedBiomeIds: ['giant_room_1'],
     paintColorHex: DEFAULT_PAINT_COLOR,
     currentBiomeIndex: 0,
     totalRuns: 0,
@@ -94,6 +103,54 @@ export class GameStateManager {
     if (cleanCost < 0 || !Number.isFinite(cleanCost)) return false;
     if (this.data.coins < cleanCost) return false;
     this.data.coins -= cleanCost;
+    this.save();
+    return true;
+  }
+
+  public getSelectedCarId(): CarId {
+    return this.data.selectedCarId;
+  }
+
+  public setSelectedCarId(carId: CarId): void {
+    this.data.selectedCarId = carId;
+    this.save();
+  }
+
+  public getUnlockedCarIds(): CarId[] {
+    return [...this.data.unlockedCarIds];
+  }
+
+  public isCarUnlocked(carId: CarId): boolean {
+    return this.data.unlockedCarIds.includes(carId);
+  }
+
+  public unlockCar(carId: CarId): void {
+    if (!this.data.unlockedCarIds.includes(carId)) {
+      this.data.unlockedCarIds.push(carId);
+      this.save();
+    }
+  }
+
+  public getSelectedBiomeId(): BiomeId {
+    return this.data.selectedBiomeId;
+  }
+
+  public setSelectedBiomeId(biomeId: BiomeId): void {
+    this.data.selectedBiomeId = biomeId;
+    this.save();
+  }
+
+  public getUnlockedBiomeIds(): BiomeId[] {
+    return [...this.data.unlockedBiomeIds];
+  }
+
+  public isBiomeUnlocked(biomeId: BiomeId): boolean {
+    return this.data.unlockedBiomeIds.includes(biomeId);
+  }
+
+  public unlockBiome(biomeId: BiomeId): boolean {
+    if (this.data.unlockedBiomeIds.includes(biomeId)) return false;
+    this.data.unlockedBiomeIds.push(biomeId);
     this.save();
     return true;
   }
@@ -173,6 +230,21 @@ export class GameStateManager {
           ? parsed.paintColorHex.toLowerCase()
           : defaults.paintColorHex;
 
+      const unlockedCars = Array.isArray(parsed.unlockedCarIds)
+        ? Array.from(
+            new Set<CarId>(['fusca', ...parsed.unlockedCarIds.map((id) => normalizeCarId(String(id)))]),
+          )
+        : defaults.unlockedCarIds;
+
+      const unlockedBiomes = Array.isArray(parsed.unlockedBiomeIds)
+        ? Array.from(
+            new Set<BiomeId>([
+              'giant_room_1',
+              ...parsed.unlockedBiomeIds.map((id) => normalizeBiomeId(String(id))),
+            ]),
+          )
+        : defaults.unlockedBiomeIds;
+
       this.data = {
         version: 1,
         coins:
@@ -180,9 +252,15 @@ export class GameStateManager {
             ? Math.max(0, Math.floor(parsed.coins))
             : defaults.coins,
         selectedCarId:
-          typeof parsed.selectedCarId === 'string' && parsed.selectedCarId.length > 0
-            ? parsed.selectedCarId
+          typeof parsed.selectedCarId === 'string'
+            ? normalizeCarId(parsed.selectedCarId)
             : defaults.selectedCarId,
+        unlockedCarIds: unlockedCars,
+        selectedBiomeId:
+          typeof parsed.selectedBiomeId === 'string'
+            ? normalizeBiomeId(parsed.selectedBiomeId)
+            : defaults.selectedBiomeId,
+        unlockedBiomeIds: unlockedBiomes,
         paintColorHex: paint,
         currentBiomeIndex:
           typeof parsed.currentBiomeIndex === 'number' && Number.isFinite(parsed.currentBiomeIndex)
@@ -213,7 +291,7 @@ export class GameStateManager {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
     } catch {
-      // Ignora erro caso localStorage esteja bloqueado no navegador
+      // Ignora erro caso localStorage esteja bloqueado
     }
   }
 

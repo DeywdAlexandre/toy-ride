@@ -1,6 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import type { UpgradeLevels } from '../core/GameState';
+import { CAR_CATALOG, type CarSpec } from '../world/CarCatalog';
 import type { PhysicsWorld } from './PhysicsWorld';
 
 export interface CarTelemetry {
@@ -25,7 +26,6 @@ export interface CarTelemetry {
   impactStrength: number;
 }
 
-const FINISH_Z = 200;
 const HALF_HEIGHT = 0.30;
 const CAR_MASS = 4.2;
 
@@ -34,6 +34,8 @@ export class RCCarPhysics {
   public readonly collider: RAPIER.Collider;
   private readonly physics: PhysicsWorld;
 
+  private finishZ = 320;
+  private carSpec: CarSpec = CAR_CATALOG[0];
   private stats: UpgradeLevels = {
     slingshot: 1,
     wheels: 1,
@@ -49,7 +51,6 @@ export class RCCarPhysics {
   private readonly right = new THREE.Vector3(1, 0, 0);
   private readonly vel = new THREE.Vector3();
   private readonly groundNormal = new THREE.Vector3(0, 1, 0);
-  private readonly worldUp = new THREE.Vector3(0, 1, 0);
 
   private active = false;
   private elapsedSinceLaunch = 0;
@@ -80,15 +81,24 @@ export class RCCarPhysics {
       .setAngularDamping(2.4);
     this.body = physics.world.createRigidBody(bodyDesc);
 
-    const colliderDesc = RAPIER.ColliderDesc.cuboid(0.56, HALF_HEIGHT, 0.96)
+    // roundCuboid evita que o bico reto trave na borda das rampas
+    const colliderDesc = RAPIER.ColliderDesc.roundCuboid(0.49, 0.23, 0.89, 0.07)
       .setMass(CAR_MASS)
-      .setFriction(0.05)
+      .setFriction(0.03)
       .setRestitution(0.06);
     this.collider = physics.world.createCollider(colliderDesc, this.body);
   }
 
   public setStats(stats: UpgradeLevels): void {
     this.stats = { ...stats };
+  }
+
+  public setCarSpec(spec: CarSpec): void {
+    this.carSpec = spec;
+  }
+
+  public setFinishDistance(finishZ: number): void {
+    this.finishZ = Math.max(80, finishZ);
   }
 
   private getWheelTier(): number {
@@ -125,22 +135,22 @@ export class RCCarPhysics {
       w: this.quat.w,
     });
     this.body.setTranslation({ x: this.pos.x, y: this.pos.y, z: this.pos.z }, true);
-    this.body.setRotation(
-      { x: this.quat.x, y: this.quat.y, z: this.quat.z, w: this.quat.w },
-      true,
-    );
+    this.body.setRotation({ x: this.quat.x, y: this.quat.y, z: this.quat.z, w: this.quat.w }, true);
     this.forward.set(0, 0, 1).applyQuaternion(this.quat).normalize();
   }
 
   public launch(power01: number, aimAngleRad: number, isPerfect: boolean): void {
     const clampedPower = THREE.MathUtils.clamp(power01, 0.22, 1.0);
     const wheelTier = this.getWheelTier();
-    const baseSpeed = THREE.MathUtils.lerp(20, 36, clampedPower);
-    const slingshotBonus = (Math.max(1, this.stats.slingshot) - 1) * 3.2;
-    const wheelBonus = (wheelTier - 1) * 1.5;
-    const engineBonus = (Math.max(1, this.stats.engine) - 1) * 1.4;
+    const baseSpeed = THREE.MathUtils.lerp(21, 37, clampedPower);
+    const slingshotBonus = (Math.max(1, this.stats.slingshot) - 1) * 3.4;
+    const wheelBonus = (wheelTier - 1) * 1.6;
+    const engineBonus = (Math.max(1, this.stats.engine) - 1) * 1.5;
     const perfectMult = isPerfect ? 1.25 : 1.0;
-    const launchSpeed = (baseSpeed + slingshotBonus + wheelBonus + engineBonus) * perfectMult;
+    const launchSpeed =
+      (baseSpeed + slingshotBonus + wheelBonus + engineBonus) *
+      perfectMult *
+      this.carSpec.stats.speedMult;
 
     this.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
     this.physics.setBodyPoseAndReset(
@@ -178,32 +188,74 @@ export class RCCarPhysics {
   public applyBoostPad(extraSpeed = 14): void {
     if (!this.active || this.finished) return;
     const lv = this.body.linvel();
-    const boostVec = this.forward.clone().multiplyScalar(extraSpeed);
-    const maxCap = 54 + (Math.max(1, this.stats.nitro) - 1) * 3.5;
+    const boostVec = this.forward.clone().multiplyScalar(extraSpeed * this.carSpec.stats.accelMult);
+    const maxCap = (55 + (Math.max(1, this.stats.nitro) - 1) * 3.5) * this.carSpec.stats.speedMult;
     const nextX = lv.x + boostVec.x;
     const nextZ = lv.z + boostVec.z;
     const horiz = Math.hypot(nextX, nextZ);
     const scale = horiz > maxCap ? maxCap / horiz : 1;
     this.body.setLinvel({ x: nextX * scale, y: Math.max(lv.y, 1.4), z: nextZ * scale }, true);
-    this.nitro = Math.min(1.0, this.nitro + 0.24);
+    this.nitro = Math.min(1.0, this.nitro + 0.28);
   }
 
-  public update(dt: number, steerInput: number, boostPressed: boolean): CarTelemetry {
+  public update(
+    dt: number,
+    steerInput: number,
+    boostPressed: boolean,
+    inSlipZone = false,
+  ): CarTelemetry {
     this.justLanded = false;
     this.landingSpeed = 0;
     this.impactStrength = 0;
     if (this.active) {
-      this.stepDriving(dt, steerInput, boostPressed);
+      this.stepDriving(dt, steerInput, boostPressed, inSlipZone);
     }
     return this.getTelemetry();
   }
 
-  private stepDriving(dt: number, steerInput: number, boostPressed: boolean): void {
+  private sampleGround(): { grounded: boolean; normal: THREE.Vector3 } {
+    const centerHit = this.physics.castRayDown(
+      { x: this.pos.x, y: this.pos.y, z: this.pos.z },
+      HALF_HEIGHT + 0.36,
+      this.body,
+    );
+    // Segundo raycast no bico frontal para detectar entrada de rampa antes do impacto
+    const noseOrigin = {
+      x: this.pos.x + this.forward.x * 0.72,
+      y: this.pos.y + 0.20,
+      z: this.pos.z + this.forward.z * 0.72,
+    };
+    const noseHit = this.physics.castRayDown(noseOrigin, HALF_HEIGHT + 0.56, this.body);
+    const grounded =
+      (centerHit !== null && centerHit.distance <= HALF_HEIGHT + 0.26) ||
+      (noseHit !== null && noseHit.distance <= HALF_HEIGHT + 0.44);
+
+    const normal = new THREE.Vector3(0, 1, 0);
+    if (centerHit && noseHit) {
+      const nCenter = new THREE.Vector3(centerHit.normal.x, centerHit.normal.y, centerHit.normal.z).normalize();
+      const nNose = new THREE.Vector3(noseHit.normal.x, noseHit.normal.y, noseHit.normal.z).normalize();
+      // Escolhe a normal mais inclinada para alinhar suavemente ao subir uma rampa
+      normal.copy(nNose.y < nCenter.y - 0.04 ? nNose : nCenter);
+    } else if (noseHit) {
+      normal.set(noseHit.normal.x, noseHit.normal.y, noseHit.normal.z).normalize();
+    } else if (centerHit) {
+      normal.set(centerHit.normal.x, centerHit.normal.y, centerHit.normal.z).normalize();
+    }
+    return { grounded, normal };
+  }
+
+  private stepDriving(
+    dt: number,
+    steerInput: number,
+    boostPressed: boolean,
+    inSlipZone: boolean,
+  ): void {
     this.elapsedSinceLaunch += dt;
     const wheelTier = this.getWheelTier();
     const engineLv = Math.max(1, this.stats.engine);
     const nitroLv = Math.max(1, this.stats.nitro);
     const aeroLv = Math.max(1, this.stats.aero);
+    const cm = this.carSpec.stats;
 
     const t = this.body.translation();
     const r = this.body.rotation();
@@ -214,17 +266,9 @@ export class RCCarPhysics {
     this.forward.set(0, 0, 1).applyQuaternion(this.quat).normalize();
     this.right.set(1, 0, 0).applyQuaternion(this.quat).normalize();
 
-    const hit = this.physics.castRayDown(
-      { x: t.x, y: t.y, z: t.z },
-      HALF_HEIGHT + 0.34,
-      this.body,
-    );
-    this.grounded = hit !== null && hit.distance <= HALF_HEIGHT + 0.24;
-    if (hit) {
-      this.groundNormal.set(hit.normal.x, hit.normal.y, hit.normal.z).normalize();
-    } else {
-      this.groundNormal.copy(this.worldUp);
-    }
+    const gSample = this.sampleGround();
+    this.grounded = gSample.grounded;
+    this.groundNormal.copy(gSample.normal);
 
     const forwardSpeed = this.vel.dot(this.forward);
     const lateralSpeed = this.vel.dot(this.right);
@@ -242,12 +286,13 @@ export class RCCarPhysics {
     this.steerAngle = THREE.MathUtils.lerp(this.steerAngle, -steerInput * 0.42, Math.min(1, dt * 10));
     this.isBoosting = false;
 
-    const nitroDrain = Math.max(0.22, 0.44 - (nitroLv - 1) * 0.065);
-    const boostAccel = 24 + (nitroLv - 1) * 4.5;
-    const boostSpeedCap = 50 + (nitroLv - 1) * 3.5;
+    const nitroDrain = Math.max(0.20, 0.42 - (nitroLv - 1) * 0.065);
+    const boostAccel = (24 + (nitroLv - 1) * 4.5) * cm.accelMult;
+    const boostSpeedCap = (51 + (nitroLv - 1) * 3.5) * cm.speedMult;
 
     if (this.grounded) {
-      const grip = 0.84 + wheelTier * 0.025;
+      const baseGrip = (0.84 + wheelTier * 0.025) * cm.gripMult;
+      const grip = inSlipZone ? baseGrip * 0.42 : baseGrip;
       const newLateral = lateralSpeed * Math.max(0, 1 - grip * Math.min(1, dt * 12));
 
       const speedFactor = THREE.MathUtils.clamp(horizSpeed / 10, 0.32, 1.0);
@@ -261,7 +306,11 @@ export class RCCarPhysics {
         -this.groundNormal.dot(new THREE.Vector3(Math.sin(euler.y), 0, Math.cos(euler.y))),
         Math.max(0.25, this.groundNormal.y),
       );
-      euler.x = THREE.MathUtils.lerp(euler.x, THREE.MathUtils.clamp(targetPitch, -0.65, 0.65), Math.min(1, dt * 10));
+      euler.x = THREE.MathUtils.lerp(
+        euler.x,
+        THREE.MathUtils.clamp(targetPitch, -0.68, 0.68),
+        Math.min(1, dt * 14),
+      );
       euler.z = THREE.MathUtils.lerp(euler.z, 0, Math.min(1, dt * 12));
       this.quat.setFromEuler(euler);
       this.body.setRotation({ x: this.quat.x, y: this.quat.y, z: this.quat.z, w: this.quat.w }, true);
@@ -272,15 +321,15 @@ export class RCCarPhysics {
 
       let nextForward = forwardSpeed;
       if (this.battery > 0) {
-        const drainRate = Math.max(0.045, 0.092 - (engineLv - 1) * 0.015);
+        const drainRate = Math.max(0.032, (0.078 - (engineLv - 1) * 0.013) / cm.batteryMult);
         this.battery = Math.max(0, this.battery - drainRate * dt);
-        const targetCruise = 21 + wheelTier * 2.2 + (engineLv - 1) * 2.8;
+        const targetCruise = (22 + wheelTier * 2.2 + (engineLv - 1) * 2.8) * cm.speedMult + (inSlipZone ? 4 : 0);
         if (nextForward < targetCruise) {
-          const accel = 13 + (engineLv - 1) * 2.6;
+          const accel = (13.5 + (engineLv - 1) * 2.6) * cm.accelMult;
           nextForward = Math.min(targetCruise, nextForward + accel * dt);
         }
       } else {
-        const rollFriction = Math.max(2.8, 5.4 - wheelTier * 0.45);
+        const rollFriction = inSlipZone ? 1.8 : Math.max(2.6, 5.1 - wheelTier * 0.45);
         nextForward = Math.max(0, nextForward - rollFriction * dt);
       }
 
@@ -290,8 +339,8 @@ export class RCCarPhysics {
         nextForward = Math.min(boostSpeedCap, nextForward + boostAccel * dt);
       }
 
-      if (aeroLv >= 2 && nextForward < this.prevForwardSpeed * 0.65 && this.prevForwardSpeed > 12) {
-        const retain = Math.min(0.86, 0.76 + (aeroLv - 2) * 0.04);
+      if ((aeroLv >= 2 || cm.smashMult > 1.1) && nextForward < this.prevForwardSpeed * 0.65 && this.prevForwardSpeed > 12) {
+        const retain = Math.min(0.92, (0.76 + Math.max(0, aeroLv - 2) * 0.04) * Math.min(1.14, cm.smashMult));
         nextForward = Math.max(nextForward, this.prevForwardSpeed * retain);
       }
 
@@ -299,25 +348,23 @@ export class RCCarPhysics {
         .clone()
         .multiplyScalar(nextForward)
         .addScaledVector(this.right, newLateral);
-      this.body.setLinvel({ x: nextVel.x, y: Math.min(lv.y, 12), z: nextVel.z }, true);
+      this.body.setLinvel({ x: nextVel.x, y: Math.min(Math.max(lv.y, this.forward.y * nextForward * 0.55), 14), z: nextVel.z }, true);
       this.wheelSpinSpeed = nextForward / 0.28;
       this.prevForwardSpeed = nextForward;
     } else {
       this.airTime += dt;
-      const airForceX = steerInput * (aeroLv >= 3 ? 13 + (aeroLv - 3) * 2.5 : 9);
+      const airForceX = steerInput * (aeroLv >= 3 ? 13 + (aeroLv - 3) * 2.5 : 9.5) * cm.airMult;
       this.body.applyImpulse({ x: airForceX * dt, y: 0, z: 0 }, true);
 
       if (boostPressed && this.nitro > 0) {
         this.isBoosting = true;
         this.nitro = Math.max(0, this.nitro - nitroDrain * dt);
-        this.body.applyImpulse(
-          { x: this.forward.x * (16 + (nitroLv - 1) * 2) * dt, y: 0, z: this.forward.z * (16 + (nitroLv - 1) * 2) * dt },
-          true,
-        );
+        const airBoost = (16 + (nitroLv - 1) * 2) * cm.accelMult;
+        this.body.applyImpulse({ x: this.forward.x * airBoost * dt, y: 0, z: this.forward.z * airBoost * dt }, true);
       }
 
-      if (aeroLv >= 3 && lv.y < 0) {
-        const glideForce = 18 + (aeroLv - 3) * 8;
+      if ((aeroLv >= 3 || cm.airMult > 1.1) && lv.y < 0) {
+        const glideForce = (18 + Math.max(0, aeroLv - 3) * 8) * cm.airMult;
         this.body.applyImpulse({ x: 0, y: glideForce * dt, z: 0 }, true);
       }
 
@@ -334,23 +381,16 @@ export class RCCarPhysics {
     this.wasGrounded = this.grounded;
     this.prevVy = lv.y;
 
-    if (this.pos.z >= FINISH_Z && !this.crossedFinish) {
+    if (this.pos.z >= this.finishZ && !this.crossedFinish) {
       this.crossedFinish = true;
       this.finished = true;
       this.active = false;
     }
 
     const speedKmh = horizSpeed * 3.6;
-    if (speedKmh > this.maxSpeedKmh) {
-      this.maxSpeedKmh = speedKmh;
-    }
+    if (speedKmh > this.maxSpeedKmh) this.maxSpeedKmh = speedKmh;
 
-    if (
-      this.elapsedSinceLaunch > 1.0 &&
-      this.grounded &&
-      horizSpeed < 1.2 &&
-      this.battery <= 0
-    ) {
+    if (this.elapsedSinceLaunch > 1.0 && this.grounded && horizSpeed < 1.2 && this.battery <= 0) {
       this.finished = true;
       this.active = false;
     }

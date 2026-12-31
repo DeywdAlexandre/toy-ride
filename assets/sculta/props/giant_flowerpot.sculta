@@ -1,0 +1,20 @@
+# Toy Ride - Vaso de Terracota com Cacto Toy (Jardim)
+# Z-up, unidades em metros, base em Z = 0
+
+pot = revolve([(0.0, 0.0), (0.72, 0.0), (1.02, 1.50), (1.12, 1.52), (1.12, 1.88), (0.94, 1.88), (0.94, 1.55), (0.0, 1.55)], segs=32)
+  | smooth(angle=38)
+  | mat("terracotta", color=(0.82, 0.39, 0.24), metallic=0.04, roughness=0.68)
+
+soil = cyl(0.95, 0.14, segs=28, z0=1.48)
+  | mat("soil_dark", color=(0.28, 0.18, 0.12), metallic=0.0, roughness=0.92)
+
+_trunk = cyl(0.34, 1.65, segs=20, z0=1.54)
+_top = sphere(0.34, segs=20, rings=12) | move(0, 0, 3.18)
+_arm_l = union([cyl(0.20, 0.48, segs=16, axis=y, at=(0, 0.46, 2.42)), sphere(0.20, segs=16, rings=10) | move(0, 0.68, 2.42), cyl(0.20, 0.68, segs=16, z0=2.42) | move(0, 0.68, 0), sphere(0.20, segs=16, rings=10) | move(0, 0.68, 3.10)])
+_arm_r = union([cyl(0.18, 0.42, segs=16, axis=y, at=(0, -0.44, 2.18)), sphere(0.18, segs=16, rings=10) | move(0, -0.64, 2.18), cyl(0.18, 0.56, segs=16, z0=2.18) | move(0, -0.64, 0), sphere(0.18, segs=16, rings=10) | move(0, -0.64, 2.74)])
+cactus = union([_trunk, _top, _arm_l, _arm_r])
+  | smooth(angle=40)
+  | mat("cactus_green", color=(0.22, 0.72, 0.34), metallic=0.04, roughness=0.58)
+
+flower = union([sphere(0.14, segs=14, rings=10) | move(0, 0, 3.55), cyl(0.08, 0.10, segs=12, at=(0, 0, 3.48))])
+  | mat("flower_pink", color=(1.0, 0.32, 0.58), metallic=0.05, roughness=0.35)

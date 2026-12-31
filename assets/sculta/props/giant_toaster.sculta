@@ -1,0 +1,25 @@
+# Toy Ride - Torradeira Gigante Retro (Cozinha)
+# Z-up, unidades em metros, base em Z = 0
+
+body = box(1.9, 1.35, 1.55, z0=0.06)
+  | bevel(vertical, 0.24, segs=3)
+  | bevel(top_rim, 0.14, segs=2)
+  | cut(box(1.42, 0.24, 0.30, at=(0, 0.26, 1.56)))
+  | cut(box(1.42, 0.24, 0.30, at=(0, -0.26, 1.56)))
+  | smooth(angle=38)
+  | mat("toaster_mint", color=(0.38, 0.88, 0.78), metallic=0.18, roughness=0.24)
+
+_foot_pos = [(-0.68, -0.44, 0.05), (0.68, -0.44, 0.05), (-0.68, 0.44, 0.05), (0.68, 0.44, 0.05)]
+feet = [cyl(0.11, 0.10, segs=16, at=p) for p in _foot_pos]
+  | mat("chrome", color=(0.88, 0.91, 0.95), metallic=0.9, roughness=0.16)
+
+base_trim = box(1.94, 1.39, 0.14, z0=0.08)
+  | bevel(vertical, 0.24, segs=3)
+  | mat("chrome", color=(0.88, 0.91, 0.95), metallic=0.9, roughness=0.16)
+
+lever = union([box(0.28, 0.12, 0.08, at=(0.98, 0.0, 1.02)), cyl(0.11, 0.14, segs=16, axis=y, at=(1.10, 0.0, 1.02)) | bevel(outer_rim, 0.02, segs=1)])
+  | mat("lever_red", color=(0.95, 0.22, 0.24), metallic=0.1, roughness=0.28)
+
+def make_toast(y) = box(1.22, 0.16, 0.78, at=(0, y, 1.72)) | bevel(all, 0.06, segs=2) | mat("toast_bread", color=(0.88, 0.64, 0.34), metallic=0.0, roughness=0.82)
+toast_a = make_toast(0.26)
+toast_b = make_toast(-0.26)

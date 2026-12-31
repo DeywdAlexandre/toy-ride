@@ -1,0 +1,97 @@
+# Toy Ride - Monster Truck RC (Estilo Toy / Pixar)
+# Z-up, unidades em metros, +X = frente, -X = traseira
+# Eixos das rodas: Dianteiro (0.68, +-0.56, 0.26) | Traseiro (-0.66, +-0.58, 0.26)
+
+fw_x = 0.68
+rw_x = -0.66
+fw_y = 0.56
+rw_y = 0.58
+axle_z = 0.26
+
+# ---- 1. Chassi elevado + diferenciais robustos ----
+_frame = box(1.94, 0.72, 0.16, at=(0.0, 0.0, 0.30)) | bevel(all, 0.03, segs=1)
+_ax_f = cyl(0.05, 1.12, segs=16, axis=y, at=(fw_x, 0, axle_z))
+_ax_r = cyl(0.05, 1.14, segs=16, axis=y, at=(rw_x, 0, axle_z))
+_diff_f = sphere(0.09, segs=14, rings=10) | move(fw_x, 0, axle_z)
+_diff_r = sphere(0.09, segs=14, rings=10) | move(rw_x, 0, axle_z)
+chassis = union([_frame, _ax_f, _ax_r, _diff_f, _diff_r])
+  | mat("chassis", color=(0.14, 0.16, 0.20), metallic=0.30, roughness=0.62)
+
+# ---- 2. Carroceria Picape Monster (alta, quadrada e musculosa) ----
+_hood_bed = box(2.06, 0.92, 0.36, at=(0.0, 0.0, 0.54)) | bevel(all, 0.06, segs=2)
+_cab = box(0.90, 0.84, 0.42, at=(0.08, 0.0, 0.88)) | bevel(all, 0.07, segs=2)
+_bed_cut = box(0.68, 0.66, 0.24, at=(-0.64, 0.0, 0.70))
+_wheel_fl = cyl(0.34, 0.42, segs=24, axis=y, at=(fw_x, 0.52, axle_z))
+_wheel_fr = cyl(0.34, 0.42, segs=24, axis=y, at=(fw_x, -0.52, axle_z))
+_wheel_rl = cyl(0.34, 0.42, segs=24, axis=y, at=(rw_x, 0.52, axle_z))
+_wheel_rr = cyl(0.34, 0.42, segs=24, axis=y, at=(rw_x, -0.52, axle_z))
+
+truck_shell = union([_hood_bed, _cab])
+  | cut([_bed_cut, _wheel_fl, _wheel_fr, _wheel_rl, _wheel_rr])
+  | smooth(angle=34)
+  | mat("body_paint", color=(0.94, 0.22, 0.26), metallic=0.14, roughness=0.22)
+
+# Volume escuro no fundo da cacamba
+bed_liner = box(0.66, 0.64, 0.06, at=(-0.64, 0.0, 0.60))
+  | mat("trim_dark", color=(0.16, 0.18, 0.22), metallic=0.1, roughness=0.72)
+
+# Faixa dupla / capota elevada esportiva
+hood_scoop = box(0.46, 0.34, 0.09, at=(0.72, 0.0, 0.74))
+  | bevel(all, 0.025, segs=2)
+  | mat("stripe_white", color=(0.98, 0.97, 0.92), metallic=0.05, roughness=0.24)
+
+# ---- 3. Para-lamas quadrados alargados ----
+def flare(x, side) = box(0.62, 0.16, 0.10, at=(x, side * 0.48, 0.62)) | bevel(all, 0.025, segs=1) | mat("trim_dark", color=(0.18, 0.21, 0.26), metallic=0.1, roughness=0.60)
+flare_fl = flare(fw_x, 1)
+flare_fr = flare(fw_x, -1)
+flare_rl = flare(rw_x, 1)
+flare_rr = flare(rw_x, -1)
+
+# ---- 4. Vidros escuros da cabine ----
+windshield = box(0.08, 0.72, 0.28)
+  | bevel(all, 0.02, segs=1)
+  | rot(0, -14, 0)
+  | move(0.51, 0, 0.90)
+  | mat("glass_tint", color=(0.12, 0.24, 0.40), metallic=0.30, roughness=0.08)
+rear_glass = box(0.06, 0.66, 0.24, at=(-0.36, 0, 0.90))
+  | bevel(all, 0.015, segs=1)
+  | mat("glass_tint", color=(0.12, 0.24, 0.40), metallic=0.30, roughness=0.08)
+side_glass_l = box(0.64, 0.06, 0.24, at=(0.08, 0.41, 0.90))
+  | bevel(all, 0.015, segs=1)
+  | mat("glass_tint", color=(0.12, 0.24, 0.40), metallic=0.30, roughness=0.08)
+side_glass_r = box(0.64, 0.06, 0.24, at=(0.08, -0.41, 0.90))
+  | bevel(all, 0.015, segs=1)
+  | mat("glass_tint", color=(0.12, 0.24, 0.40), metallic=0.30, roughness=0.08)
+
+# ---- 5. Santantonio cromado na cacamba + barra de luzes + para-choques ----
+_rb_l = tube([(-0.34, 0.30, 0.72), (-0.34, 0.30, 1.07), (-0.82, 0.30, 0.72)], r=0.036)
+_rb_r = tube([(-0.34, -0.30, 0.72), (-0.34, -0.30, 1.07), (-0.82, -0.30, 0.72)], r=0.036)
+_rb_top = tube([(-0.34, -0.30, 1.07), (-0.34, 0.30, 1.07)], r=0.036)
+_bmp_f = box(0.14, 0.98, 0.14, at=(1.08, 0, 0.38)) | bevel(all, 0.03, segs=2)
+_bmp_r = box(0.14, 0.98, 0.14, at=(-1.08, 0, 0.38)) | bevel(all, 0.03, segs=2)
+_grille = box(0.06, 0.56, 0.22, at=(1.02, 0, 0.56)) | bevel(all, 0.018, segs=1)
+chrome_trim = union([_rb_l, _rb_r, _rb_top, _bmp_f, _bmp_r, _grille])
+  | smooth(angle=35)
+  | mat("chrome", color=(0.88, 0.91, 0.95), metallic=0.92, roughness=0.14)
+
+# Farois dianteiros + luzes no santantonio + lanternas traseiras
+headlight_l = box(0.06, 0.16, 0.11, at=(1.03, 0.34, 0.57)) | bevel(all, 0.015, segs=1)
+  | mat("headlight_glow", color=(1.0, 0.96, 0.80), emissive=(1.0, 0.92, 0.65), emissive_strength=1.6)
+headlight_r = box(0.06, 0.16, 0.11, at=(1.03, -0.34, 0.57)) | bevel(all, 0.015, segs=1)
+  | mat("headlight_glow", color=(1.0, 0.96, 0.80), emissive=(1.0, 0.92, 0.65), emissive_strength=1.6)
+def roof_lamp(y) = cyl(0.055, 0.06, segs=16, axis=x, at=(-0.31, y, 1.14)) | mat("headlight_glow", color=(1.0, 0.96, 0.80), emissive=(1.0, 0.92, 0.65), emissive_strength=1.8)
+lamp_1 = roof_lamp(0.18)
+lamp_2 = roof_lamp(0.0)
+lamp_3 = roof_lamp(-0.18)
+
+taillight_l = box(0.05, 0.12, 0.18, at=(-1.03, 0.36, 0.56)) | bevel(all, 0.01, segs=1)
+  | mat("taillight", color=(0.95, 0.14, 0.16), emissive=(0.85, 0.08, 0.08), emissive_strength=1.1)
+taillight_r = box(0.05, 0.12, 0.18, at=(-1.03, -0.36, 0.56)) | bevel(all, 0.01, segs=1)
+  | mat("taillight", color=(0.95, 0.14, 0.16), emissive=(0.85, 0.08, 0.08), emissive_strength=1.1)
+
+# ---- 6. Antena RC ----
+antenna_mast = tube([(-0.18, -0.22, 1.07), (-0.28, -0.22, 1.38), (-0.36, -0.22, 1.56)], r=0.01)
+  | mat("trim_dark", color=(0.18, 0.21, 0.26), metallic=0.35, roughness=0.45)
+antenna_tip = sphere(0.032, segs=16, rings=10)
+  | move(-0.36, -0.22, 1.57)
+  | mat("antenna_tip", color=(1.0, 0.22, 0.24), metallic=0.05, roughness=0.20)

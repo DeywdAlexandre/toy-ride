@@ -1,0 +1,22 @@
+# Toy Ride - Caixa de Ferramentas Gigante (Oficina do Pai)
+# Z-up, unidades em metros, base em Z = 0
+
+chest = box(2.4, 1.25, 1.05, z0=0)
+  | bevel(all, 0.08, segs=2)
+  | mat("toolbox_red", color=(0.88, 0.16, 0.18), metallic=0.25, roughness=0.26)
+
+lid = box(2.44, 1.29, 0.42, z0=0.98)
+  | bevel(all, 0.08, segs=2)
+  | mat("toolbox_red", color=(0.88, 0.16, 0.18), metallic=0.25, roughness=0.26)
+
+handle = tube([(-0.62, 0, 1.38), (-0.62, 0, 1.72), (0.62, 0, 1.72), (0.62, 0, 1.38)], r=0.065)
+  | smooth(angle=35)
+  | mat("chrome", color=(0.86, 0.90, 0.94), metallic=0.92, roughness=0.16)
+
+def latch(x) = box(0.24, 0.08, 0.34, at=(x, 0.65, 1.00)) | bevel(all, 0.02, segs=1) | mat("chrome", color=(0.86, 0.90, 0.94), metallic=0.92, roughness=0.16)
+latch_l = latch(-0.70)
+latch_r = latch(0.70)
+
+badge = box(0.74, 0.05, 0.24, at=(0, 0.635, 0.56))
+  | bevel(all, 0.015, segs=1)
+  | mat("badge_yellow", color=(1.0, 0.80, 0.14), metallic=0.1, roughness=0.30)

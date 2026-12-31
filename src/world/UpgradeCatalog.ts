@@ -131,12 +131,13 @@ export function calculateRunRewards(
   rawTrackCoins: number,
   crossedFinish: boolean,
   magnetLevel: number,
+  finishBonusAmount = 60,
 ): RunRewardBreakdown {
   const level = Math.max(1, Math.floor(magnetLevel));
   const multiplier = 1 + (level - 1) * 0.25;
   const trackCoins = Math.round(Math.max(0, rawTrackCoins) * multiplier);
   const distanceBonus = Math.floor(Math.max(0, distanceM) / 5);
-  const finishBonus = crossedFinish ? 50 : 0;
+  const finishBonus = crossedFinish ? finishBonusAmount : 0;
   return {
     trackCoins,
     distanceBonus,

@@ -12,7 +12,10 @@ import { SoundEngine } from '../audio/SoundEngine';
 import { FuscaCarVisual, type CarUpgradePart } from '../entities/FuscaCarVisual';
 import { SlingshotEntity } from '../entities/SlingshotEntity';
 import { RoomShowcaseStage } from '../world/RoomShowcaseStage';
-import { RoomBiome } from '../world/biomes/RoomBiome';
+import { getBiomeSpec, getNextBiomeSpec, type BiomeId } from '../world/BiomeCatalog';
+import { getCarSpec, type CarId } from '../world/CarCatalog';
+import type { BaseTrackBiome } from '../world/biomes/BaseTrackBiome';
+import { createBiomeInstance } from '../world/biomes/BiomeFactory';
 import {
   calculateRunRewards,
   canAffordAnyUpgrade,
@@ -24,8 +27,6 @@ import {
 import { GaragePreviewOverlay } from '../ui/GaragePreviewOverlay';
 import { RaceHudOverlay } from '../ui/RaceHudOverlay';
 
-const BIOME_ID = 'giant_room_1';
-
 export class GameEngine {
   private readonly uiRoot: HTMLElement;
   private readonly events = new EventBus();
@@ -34,19 +35,18 @@ export class GameEngine {
   private readonly physics: PhysicsWorld;
   private readonly carPhysics: RCCarPhysics;
   private readonly input: InputManager;
-  private readonly loader = new AssetLoader();
+  private readonly loader: AssetLoader;
   private readonly sound: SoundEngine;
   private readonly particles: ParticleSystem;
   private readonly raceEffects: RaceEffectsController;
 
   private readonly garageStage: RoomShowcaseStage;
-  private readonly roomBiome: RoomBiome;
   private readonly car: FuscaCarVisual;
   private readonly slingshot: SlingshotEntity;
+  private activeBiome: BaseTrackBiome;
 
   private garageOverlay: GaragePreviewOverlay | null = null;
   private raceOverlay: RaceHudOverlay | null = null;
-
   private phase: GamePhase = 'aiming';
   private selectedColorHex: string;
   private wheelTestActive = false;
@@ -58,22 +58,24 @@ export class GameEngine {
   private statsFrames = 0;
   private userIsDragging = false;
   private lastDragTime = 0;
-
   private pullTension = 0;
   private aimAngleRad = 0;
   private touchTurbo = false;
   private runCoins = 0;
+  private isSwitchingBiome = false;
 
   private constructor(
     canvas: HTMLCanvasElement,
     uiRoot: HTMLElement,
     physics: PhysicsWorld,
-    roomBiome: RoomBiome,
+    loader: AssetLoader,
+    initialBiome: BaseTrackBiome,
     car: FuscaCarVisual,
     slingshot: SlingshotEntity,
   ) {
     this.uiRoot = uiRoot;
     this.physics = physics;
+    this.loader = loader;
     this.sceneManager = new SceneManager(canvas);
 
     this.sound = new SoundEngine(this.state.isMuted());
@@ -87,8 +89,9 @@ export class GameEngine {
     this.garageStage = new RoomShowcaseStage();
     this.sceneManager.scene.add(this.garageStage.group);
 
-    this.roomBiome = roomBiome;
-    this.sceneManager.scene.add(this.roomBiome.group);
+    this.activeBiome = initialBiome;
+    this.sceneManager.scene.add(this.activeBiome.group);
+    this.sceneManager.setAtmosphere(this.activeBiome.spec.atmosphere);
 
     this.slingshot = slingshot;
     this.sceneManager.scene.add(this.slingshot.root);
@@ -103,29 +106,25 @@ export class GameEngine {
     this.syncCarPhysicsStats();
 
     this.input = new InputManager(canvas, {
-      onPullStart: () => {
-        this.userIsDragging = true;
-      },
+      onPullStart: () => { this.userIsDragging = true; },
       onPullMove: (dx, dy) => {
-        if (this.phase === 'aiming') {
-          this.pullTension = THREE.MathUtils.clamp(dy / 165, 0, 1);
-          this.aimAngleRad = THREE.MathUtils.clamp(-dx / 240, -0.28, 0.28);
-          this.sound.playStretchTick(this.pullTension);
-          this.updateAimPose();
-        }
+        if (this.phase !== 'aiming') return;
+        this.pullTension = THREE.MathUtils.clamp(dy / 165, 0, 1);
+        this.aimAngleRad = THREE.MathUtils.clamp(-dx / 240, -0.28, 0.28);
+        this.sound.playStretchTick(this.pullTension);
+        this.updateAimPose();
       },
       onOrbitDelta: (dx, dy) => {
-        if (this.phase === 'garage') {
-          this.sceneManager.addOrbitOffset(dx, dy);
-          this.lastDragTime = performance.now();
-        }
+        if (this.phase !== 'garage') return;
+        this.sceneManager.addOrbitOffset(dx, dy);
+        this.lastDragTime = performance.now();
       },
       onPullEnd: () => {
         this.userIsDragging = false;
         this.lastDragTime = performance.now();
-        if (this.phase === 'aiming' && this.pullTension > 0.14) {
-          this.fireSlingshot(this.pullTension, this.aimAngleRad);
-        } else if (this.phase === 'aiming') {
+        if (this.phase !== 'aiming') return;
+        if (this.pullTension > 0.14) this.fireSlingshot(this.pullTension, this.aimAngleRad);
+        else {
           this.pullTension = 0;
           this.aimAngleRad = 0;
           this.sound.resetStretch();
@@ -137,29 +136,25 @@ export class GameEngine {
     this.enterAimingMode();
   }
 
-  private readonly unlockAudio = (): void => {
-    this.sound.unlock();
-  };
+  private readonly unlockAudio = (): void => { this.sound.unlock(); };
 
-  public static async create(
-    canvas: HTMLCanvasElement,
-    uiRoot: HTMLElement,
-  ): Promise<GameEngine> {
+  public static async create(canvas: HTMLCanvasElement, uiRoot: HTMLElement): Promise<GameEngine> {
     const loader = new AssetLoader();
     const physics = await PhysicsWorld.create();
-    const [roomBiome, car, slingshot] = await Promise.all([
-      RoomBiome.create(physics, loader),
+    const tempState = new GameStateManager();
+    const [initialBiome, car, slingshot] = await Promise.all([
+      createBiomeInstance(tempState.getSelectedBiomeId(), physics, loader),
       FuscaCarVisual.create(loader),
       SlingshotEntity.create(loader),
     ]);
-    return new GameEngine(canvas, uiRoot, physics, roomBiome, car, slingshot);
+    await car.setCarSpec(getCarSpec(tempState.getSelectedCarId()), loader);
+    return new GameEngine(canvas, uiRoot, physics, loader, initialBiome, car, slingshot);
   }
 
   private syncCarVisualsFromSave(animatePop: boolean): void {
     const visual = getVisualPartsFromUpgrades(this.state.getUpgrades());
     if (this.car.getWheelTier() !== visual.wheelTier) this.car.setWheelTier(visual.wheelTier, animatePop);
-    const keys: CarUpgradePart[] = ['bumper', 'engine', 'nitro', 'spoiler'];
-    for (const part of keys) {
+    for (const part of ['bumper', 'engine', 'nitro', 'spoiler'] as CarUpgradePart[]) {
       if (this.car.isUpgradeEnabled(part) !== visual.parts[part]) {
         this.car.setUpgradeEnabled(part, visual.parts[part], animatePop);
       }
@@ -168,6 +163,22 @@ export class GameEngine {
 
   private syncCarPhysicsStats(): void {
     this.carPhysics.setStats(this.state.getUpgrades());
+    this.carPhysics.setCarSpec(getCarSpec(this.state.getSelectedCarId()));
+    this.carPhysics.setFinishDistance(this.activeBiome.spec.finishZ);
+  }
+
+  private buildGarageSnapshot() {
+    return {
+      colorHex: this.selectedColorHex,
+      coins: this.state.getCoins(),
+      selectedCarId: this.state.getSelectedCarId(),
+      unlockedCarIds: this.state.getUnlockedCarIds(),
+      selectedBiomeId: this.state.getSelectedBiomeId(),
+      unlockedBiomeIds: this.state.getUnlockedBiomeIds(),
+      bestDistanceByBiome: this.state.getSave().bestDistanceByBiome,
+      upgrades: this.state.getUpgrades(),
+      muted: this.state.isMuted(),
+    };
   }
 
   private toggleMute(): void {
@@ -176,15 +187,8 @@ export class GameEngine {
     this.state.setMuted(next);
     this.sound.setMuted(next);
     if (!next) this.sound.playUiClick();
-    this.garageOverlay?.updateState(this.state.getCoins(), this.state.getUpgrades(), next, this.state.getBestDistance(BIOME_ID));
+    this.garageOverlay?.updateState({ muted: next });
     this.raceOverlay?.setMuted(next);
-  }
-
-  private clearOverlays(): void {
-    this.garageOverlay?.dispose();
-    this.garageOverlay = null;
-    this.raceOverlay?.dispose();
-    this.raceOverlay = null;
   }
 
   private handleBuyUpgrade(key: UpgradeKey): void {
@@ -197,7 +201,60 @@ export class GameEngine {
     this.syncCarPhysicsStats();
     this.sound.playUpgradeBuy();
     this.particles.emitUpgradeSparkles(new THREE.Vector3(0, this.garageStage.turntableTopY + 0.45, 0));
-    this.garageOverlay?.updateState(this.state.getCoins(), this.state.getUpgrades(), this.state.isMuted(), this.state.getBestDistance(BIOME_ID));
+    this.garageOverlay?.updateState(this.buildGarageSnapshot());
+  }
+
+  private async handleSelectOrBuyCar(carId: CarId): Promise<void> {
+    this.sound.unlock();
+    const spec = getCarSpec(carId);
+    if (!this.state.isCarUnlocked(carId)) {
+      if (!this.state.spendCoins(spec.cost)) return;
+      this.state.unlockCar(carId);
+      this.sound.playUpgradeBuy();
+      this.particles.emitUpgradeSparkles(new THREE.Vector3(0, this.garageStage.turntableTopY + 0.55, 0));
+    } else this.sound.playUiClick();
+    this.state.setSelectedCarId(carId);
+    await this.car.setCarSpec(spec, this.loader);
+    this.syncCarPhysicsStats();
+    this.garageOverlay?.updateState(this.buildGarageSnapshot());
+  }
+
+  private async handleSelectOrBuyBiome(biomeId: BiomeId): Promise<void> {
+    if (this.isSwitchingBiome) return;
+    this.sound.unlock();
+    const spec = getBiomeSpec(biomeId);
+    if (!this.state.isBiomeUnlocked(biomeId)) {
+      if (!this.state.spendCoins(spec.unlockCost)) return;
+      this.state.unlockBiome(biomeId);
+      this.sound.playUpgradeBuy();
+    } else this.sound.playUiClick();
+    this.isSwitchingBiome = true;
+    try {
+      await this.switchActiveBiome(biomeId);
+      this.state.setSelectedBiomeId(biomeId);
+      this.syncCarPhysicsStats();
+      this.garageOverlay?.updateState(this.buildGarageSnapshot());
+    } finally {
+      this.isSwitchingBiome = false;
+    }
+  }
+
+  private async switchActiveBiome(biomeId: BiomeId): Promise<void> {
+    if (this.activeBiome.spec.id === biomeId) return;
+    const nextBiome = await createBiomeInstance(biomeId, this.physics, this.loader);
+    this.sceneManager.scene.remove(this.activeBiome.group);
+    this.activeBiome.dispose();
+    this.activeBiome = nextBiome;
+    nextBiome.setEnabled(this.phase !== 'garage');
+    this.sceneManager.scene.add(nextBiome.group);
+    this.sceneManager.setAtmosphere(nextBiome.spec.atmosphere);
+  }
+
+  private clearOverlays(): void {
+    this.garageOverlay?.dispose();
+    this.garageOverlay = null;
+    this.raceOverlay?.dispose();
+    this.raceOverlay = null;
   }
 
   private enterGarageMode(): void {
@@ -210,45 +267,25 @@ export class GameEngine {
     this.particles.clear();
 
     this.garageStage.group.visible = true;
-    this.roomBiome.setEnabled(false);
+    this.activeBiome.setEnabled(false);
     this.slingshot.root.visible = false;
     this.car.setBoosting(false);
     this.car.resetPose(new THREE.Vector3(0, this.garageStage.turntableTopY, 0));
+    this.sceneManager.setAtmosphere(getBiomeSpec('giant_room_1').atmosphere);
     this.sceneManager.setOrbitPreset({ yaw: 0.62, pitch: 0.25, distance: 5.55, target: new THREE.Vector3(0, 0.56, 0) });
 
-    this.garageOverlay = new GaragePreviewOverlay(
-      this.uiRoot,
-      this.events,
-      {
-        colorHex: this.selectedColorHex,
-        coins: this.state.getCoins(),
-        bestDistance: this.state.getBestDistance(BIOME_ID),
-        upgrades: this.state.getUpgrades(),
-        muted: this.state.isMuted(),
+    this.garageOverlay = new GaragePreviewOverlay(this.uiRoot, this.events, this.buildGarageSnapshot(), {
+      onColorChange: (hex) => {
+        this.sound.unlock(); this.sound.playUiClick();
+        this.selectedColorHex = hex; this.state.setPaintColor(hex); this.car.setBodyColor(hex);
       },
-      {
-        onColorChange: (hex) => {
-          this.sound.unlock();
-          this.sound.playUiClick();
-          this.selectedColorHex = hex;
-          this.state.setPaintColor(hex);
-          this.car.setBodyColor(hex);
-        },
-        onBuyUpgrade: (key) => this.handleBuyUpgrade(key),
-        onWheelTestToggle: (active) => {
-          this.sound.unlock();
-          this.sound.playUiClick();
-          this.wheelTestActive = active;
-        },
-        onToggleMute: () => this.toggleMute(),
-        onStartTrack: () => {
-          this.sound.unlock();
-          this.sound.playUiClick();
-          this.wheelTestActive = false;
-          this.enterAimingMode();
-        },
-      },
-    );
+      onBuyUpgrade: (key) => this.handleBuyUpgrade(key),
+      onSelectOrBuyCar: (carId) => void this.handleSelectOrBuyCar(carId),
+      onSelectOrBuyBiome: (biomeId) => void this.handleSelectOrBuyBiome(biomeId),
+      onWheelTestToggle: (active) => { this.sound.unlock(); this.sound.playUiClick(); this.wheelTestActive = active; },
+      onToggleMute: () => this.toggleMute(),
+      onStartTrack: () => { this.sound.unlock(); this.sound.playUiClick(); this.wheelTestActive = false; this.enterAimingMode(); },
+    });
   }
 
   private enterAimingMode(): void {
@@ -262,39 +299,31 @@ export class GameEngine {
     this.raceEffects.reset();
 
     this.garageStage.group.visible = false;
-    this.roomBiome.setEnabled(true);
-    this.roomBiome.resetDynamicProps();
-    this.roomBiome.updateRecordFlag(this.state.getBestDistance(BIOME_ID));
+    this.activeBiome.setEnabled(true);
+    this.activeBiome.resetDynamicProps();
+    this.activeBiome.updateRecordFlag(this.state.getBestDistance(this.activeBiome.spec.id));
+    this.sceneManager.setAtmosphere(this.activeBiome.spec.atmosphere);
     this.slingshot.root.visible = true;
     this.slingshot.resetRest();
 
     this.car.setBoosting(false);
-    this.pullTension = 0;
-    this.aimAngleRad = 0;
-    this.touchTurbo = false;
-    this.runCoins = 0;
+    this.pullTension = 0; this.aimAngleRad = 0; this.touchTurbo = false; this.runCoins = 0;
     this.syncCarVisualsFromSave(false);
     this.syncCarPhysicsStats();
     this.updateAimPose();
 
     this.raceOverlay = new RaceHudOverlay(this.uiRoot, {
       onOpenGarage: () => this.enterGarageMode(),
-      onRelaunch: () => {
-        this.sound.playUiClick();
-        this.enterAimingMode();
-      },
+      onRelaunch: () => { this.sound.playUiClick(); this.enterAimingMode(); },
       onQuickLaunch: () => this.fireSlingshot(0.87, 0),
       onToggleMute: () => this.toggleMute(),
-      onTurboChange: (active) => {
-        this.touchTurbo = active;
-      },
+      onTurboChange: (active) => { this.touchTurbo = active; },
     });
     this.raceOverlay.setMuted(this.state.isMuted());
-    this.raceOverlay.setBestDistance(this.state.getBestDistance(BIOME_ID));
+    this.raceOverlay.setStageLabel(`${this.activeBiome.spec.name} · ${this.activeBiome.spec.finishZ} m`);
+    this.raceOverlay.setBestDistance(this.state.getBestDistance(this.activeBiome.spec.id));
     this.raceOverlay.setCoins(0);
-    this.raceOverlay.setUpgradeBadge(
-      canAffordAnyUpgrade(this.state.getCoins(), this.state.getUpgrades()),
-    );
+    this.raceOverlay.setUpgradeBadge(canAffordAnyUpgrade(this.state.getCoins(), this.state.getUpgrades()));
     this.raceOverlay.setMode('aiming');
     this.raceOverlay.updateTension(0, false);
   }
@@ -304,20 +333,9 @@ export class GameEngine {
     this.carPhysics.setAimPose(pullZ, this.aimAngleRad);
     const t = this.carPhysics.getTelemetry();
     this.car.setPose(new THREE.Vector3(t.position.x, 0, t.position.z), t.quaternion);
-
-    const rearWorld = new THREE.Vector3(0, 0.44, -0.95)
-      .applyQuaternion(t.quaternion)
-      .add(new THREE.Vector3(t.position.x, 0, t.position.z));
-    this.slingshot.setPullState(
-      this.pullTension,
-      this.aimAngleRad,
-      rearWorld,
-      this.pullTension > 0.05,
-    );
-    this.raceOverlay?.updateTension(
-      this.pullTension,
-      SlingshotEntity.isPerfectTension(this.pullTension),
-    );
+    const rearWorld = new THREE.Vector3(0, 0.44, -0.95).applyQuaternion(t.quaternion).add(new THREE.Vector3(t.position.x, 0, t.position.z));
+    this.slingshot.setPullState(this.pullTension, this.aimAngleRad, rearWorld, this.pullTension > 0.05);
+    this.raceOverlay?.updateTension(this.pullTension, SlingshotEntity.isPerfectTension(this.pullTension));
   }
 
   private fireSlingshot(power01: number, aimAngleRad: number): void {
@@ -325,20 +343,14 @@ export class GameEngine {
     this.sound.unlock();
     const isPerfect = SlingshotEntity.isPerfectTension(power01);
     const lastPullZ = -power01 * 2.15 - 0.95;
-
     this.phase = 'racing';
     this.state.setPhase('racing');
     this.events.emit('phase:changed', { phase: 'racing' });
-
     this.slingshot.release(lastPullZ);
     this.carPhysics.launch(power01, aimAngleRad, isPerfect);
     this.raceEffects.handleLaunch(isPerfect);
     this.raceOverlay?.setMode('racing');
-
-    this.raceOverlay?.showBanner(
-      isPerfect ? 'DISPARO PERFEITO! +25%' : 'LANÇAMENTO!',
-      isPerfect ? 'green' : 'gold',
-    );
+    this.raceOverlay?.showBanner(isPerfect ? 'DISPARO PERFEITO! +25%' : 'LANÇAMENTO!', isPerfect ? 'green' : 'gold');
   }
 
   public start(): void {
@@ -351,7 +363,6 @@ export class GameEngine {
     const delta = Math.min((timestamp - this.lastTimestamp) / 1000, 0.05);
     this.lastTimestamp = timestamp;
     this.elapsedSeconds += delta;
-
     const inputState = this.input.getState();
 
     if (this.phase === 'garage') {
@@ -363,15 +374,17 @@ export class GameEngine {
     } else if (this.phase === 'aiming') {
       this.slingshot.update(delta);
       this.car.update(delta, 0, -this.aimAngleRad * 0.65);
-      this.roomBiome.collectibles.update(delta, this.elapsedSeconds, this.car.root.position, 2.4, false);
+      this.activeBiome.collectibles.update(delta, this.elapsedSeconds, this.car.root.position, 2.4, false);
       this.sceneManager.updateAimCamera(delta, this.pullTension, this.aimAngleRad);
     } else if (this.phase === 'racing') {
       const steer = THREE.MathUtils.clamp(inputState.steer + inputState.pointerSteer, -1, 1);
-      const telemetry = this.carPhysics.update(delta, steer, inputState.boost || this.touchTurbo);
+      const prePos = this.carPhysics.getTelemetry().position;
+      const inSlip = this.activeBiome.isInSlipZone(prePos);
+      const telemetry = this.carPhysics.update(delta, steer, inputState.boost || this.touchTurbo, inSlip);
       this.physics.step(delta);
       this.physics.syncVisuals();
 
-      const pickup = this.roomBiome.collectibles.update(
+      const pickup = this.activeBiome.collectibles.update(
         delta,
         this.elapsedSeconds,
         telemetry.position,
@@ -386,36 +399,19 @@ export class GameEngine {
         this.raceOverlay?.setCoins(this.runCoins, true);
       }
 
-      this.car.setPose(
-        new THREE.Vector3(telemetry.position.x, Math.max(0, telemetry.position.y - 0.3), telemetry.position.z),
-        telemetry.quaternion,
-      );
+      this.car.setPose(new THREE.Vector3(telemetry.position.x, Math.max(0, telemetry.position.y - 0.3), telemetry.position.z), telemetry.quaternion);
       this.car.setBoosting(telemetry.isBoosting);
       this.car.update(delta, telemetry.wheelSpinSpeed, telemetry.steerAngle);
       this.slingshot.update(delta);
       this.raceOverlay?.updateTelemetry(telemetry);
-      this.raceOverlay?.updateSteerGuide(
-        inputState.pointerActive,
-        inputState.drag.startX,
-        inputState.drag.startY,
-        inputState.pointerSteer,
-      );
-      this.sceneManager.updateChaseCamera(
-        delta,
-        telemetry.position,
-        telemetry.forward,
-        telemetry.speedMs,
-        telemetry.isBoosting,
-      );
-
-      if (telemetry.finished) {
-        this.finishRun(telemetry);
-      }
+      this.raceOverlay?.updateSteerGuide(inputState.pointerActive, inputState.drag.startX, inputState.drag.startY, inputState.pointerSteer);
+      this.sceneManager.updateChaseCamera(delta, telemetry.position, telemetry.forward, telemetry.speedMs, telemetry.isBoosting);
+      if (telemetry.finished) this.finishRun(telemetry);
     } else {
       this.physics.step(delta);
       this.physics.syncVisuals();
       const t = this.carPhysics.getTelemetry();
-      this.roomBiome.collectibles.update(delta, this.elapsedSeconds, t.position, 0, false);
+      this.activeBiome.collectibles.update(delta, this.elapsedSeconds, t.position, 0, false);
       this.car.update(delta, 0, 0);
       this.sound.updateEngine(0, false, true, false);
       this.sceneManager.updateChaseCamera(delta, t.position, t.forward, 0, false);
@@ -430,30 +426,30 @@ export class GameEngine {
   private finishRun(telemetry: ReturnType<RCCarPhysics['getTelemetry']>): void {
     this.phase = 'summary';
     this.state.setPhase('summary');
+    const spec = this.activeBiome.spec;
     this.raceEffects.handleFinish(telemetry.crossedFinish, telemetry.position);
     const upgrades = this.state.getUpgrades();
-    const rewards = calculateRunRewards(
-      telemetry.distanceM,
-      this.runCoins,
-      telemetry.crossedFinish,
-      upgrades.magnet,
-    );
-    const isNewRecord = this.state.updateBestDistance(BIOME_ID, telemetry.distanceM);
+    const rewards = calculateRunRewards(telemetry.distanceM, this.runCoins, telemetry.crossedFinish, upgrades.magnet, spec.finishBonus);
+    const isNewRecord = this.state.updateBestDistance(spec.id, telemetry.distanceM);
     this.state.addCoins(rewards.totalCoins);
     this.state.incrementRuns();
+
+    const nextBiome = getNextBiomeSpec(spec.id);
+    const unlockedNewBiome =
+      nextBiome !== null &&
+      typeof nextBiome.unlockDistanceM === 'number' &&
+      telemetry.distanceM >= nextBiome.unlockDistanceM &&
+      this.state.unlockBiome(nextBiome.id);
+
     const bank = this.state.getCoins();
-    this.roomBiome.updateRecordFlag(this.state.getBestDistance(BIOME_ID));
-    this.raceOverlay?.setBestDistance(this.state.getBestDistance(BIOME_ID));
+    this.activeBiome.updateRecordFlag(this.state.getBestDistance(spec.id));
+    this.raceOverlay?.setBestDistance(this.state.getBestDistance(spec.id));
     this.car.setBoosting(false);
-    this.raceOverlay?.showSummary(
-      telemetry,
-      rewards,
-      bank,
-      isNewRecord,
-      canAffordAnyUpgrade(bank, upgrades),
-    );
-    if (telemetry.crossedFinish) {
-      this.raceOverlay?.showBanner('CHEGADA! +50 🪙', 'gold');
+    this.raceOverlay?.showSummary(telemetry, rewards, bank, isNewRecord, canAffordAnyUpgrade(bank, upgrades));
+    if (unlockedNewBiome && nextBiome) {
+      this.raceOverlay?.showBanner(`NOVA FASE: ${nextBiome.shortName.toUpperCase()}!`, 'cyan');
+    } else if (telemetry.crossedFinish) {
+      this.raceOverlay?.showBanner(`CHEGADA! +${spec.finishBonus} 🪙`, 'gold');
     }
   }
 
@@ -462,20 +458,13 @@ export class GameEngine {
     this.statsFrames += 1;
     if (this.statsElapsed < 0.4) return;
     const fps = Math.max(1, Math.round(this.statsFrames / this.statsElapsed));
-    this.events.emit('stats:tick', {
-      fps,
-      bodies: this.physics.getDynamicBodyCount(),
-      aspectMode: this.sceneManager.getAspectMode(),
-    });
+    this.events.emit('stats:tick', { fps, bodies: this.physics.getDynamicBodyCount(), aspectMode: this.sceneManager.getAspectMode() });
     this.statsElapsed = 0;
     this.statsFrames = 0;
   }
 
   public dispose(): void {
-    if (this.rafId !== null) {
-      cancelAnimationFrame(this.rafId);
-      this.rafId = null;
-    }
+    if (this.rafId !== null) cancelAnimationFrame(this.rafId);
     window.removeEventListener('pointerdown', this.unlockAudio);
     window.removeEventListener('keydown', this.unlockAudio);
     this.clearOverlays();
@@ -483,7 +472,7 @@ export class GameEngine {
     this.sound.dispose();
     this.particles.dispose();
     this.carPhysics.dispose();
-    this.roomBiome.dispose();
+    this.activeBiome.dispose();
     this.physics.dispose();
     this.sceneManager.dispose();
     this.loader.clearCache();

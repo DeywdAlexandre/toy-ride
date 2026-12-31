@@ -1,0 +1,22 @@
+# Toy Ride - Cone de Transito Gigante (Oficina do Pai)
+# Z-up, unidades em metros, base em Z = 0
+
+base = box(1.18, 1.18, 0.14, z0=0)
+  | bevel(all, 0.04, segs=2)
+  | mat("cone_base", color=(0.18, 0.20, 0.24), metallic=0.05, roughness=0.72)
+
+body = cone(0.46, 0.11, 1.62, segs=28, z0=0.12)
+  | smooth(angle=40)
+  | mat("cone_orange", color=(1.0, 0.38, 0.06), metallic=0.04, roughness=0.28)
+
+stripe_low = cone(0.37, 0.30, 0.30, segs=28, z0=0.58)
+  | smooth(angle=40)
+  | mat("cone_white", color=(0.98, 0.98, 0.98), metallic=0.06, roughness=0.26)
+
+stripe_high = cone(0.255, 0.205, 0.24, segs=28, z0=1.12)
+  | smooth(angle=40)
+  | mat("cone_white", color=(0.98, 0.98, 0.98), metallic=0.06, roughness=0.26)
+
+cap = sphere(0.11, segs=20, rings=10)
+  | move(0, 0, 1.72)
+  | mat("cone_orange", color=(1.0, 0.38, 0.06), metallic=0.04, roughness=0.28)
